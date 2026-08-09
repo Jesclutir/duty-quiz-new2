@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="值班题库">
+  <title>值班题库 · 通勤刷题</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    :root{
+      --bg:#f4f7fb;--card:#ffffff;--text:#162033;--muted:#6b7280;
+      --line:#e5eaf2;--primary:#2563eb;--primary-soft:#eaf1ff;
+      --good:#12805c;--good-soft:#e7f8f1;--bad:#c2414a;--bad-soft:#fff0f1;
+      --warn:#a65f00;--warn-soft:#fff6df;--shadow:0 12px 35px rgba(31,45,74,.09);
+      --radius:20px;
+    }
+    @media (prefers-color-scheme:dark){
+      :root{
+        --bg:#0e1420;--card:#151d2b;--text:#edf3ff;--muted:#9aa7bb;
+        --line:#263246;--primary:#76a7ff;--primary-soft:#1b3155;
+        --good:#66d5af;--good-soft:#153a30;--bad:#ff9399;--bad-soft:#432128;
+        --warn:#ffc267;--warn-soft:#453316;--shadow:0 14px 38px rgba(0,0,0,.25);
+      }
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;background:var(--bg);color:var(--text);
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+      -webkit-tap-highlight-color:transparent;
+    }
+    button,input,select{font:inherit}
+    button{cursor:pointer}
+    .app{max-width:820px;margin:0 auto;min-height:100vh;padding-bottom:92px}
+    .topbar{
+      position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;
+      min-height:64px;padding:10px 16px;background:color-mix(in srgb,var(--bg) 88%,transparent);
+      backdrop-filter:blur(16px);border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent);
+    }
+    .topbar h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .icon-btn{
+      border:0;background:var(--card);color:var(--text);width:42px;height:42px;border-radius:14px;
+      display:grid;place-items:center;box-shadow:0 4px 16px rgba(20,30,50,.08);font-size:20px
+    }
+    main{padding:16px}
+    .screen{display:none}.screen.active{display:block}
+    .hero{
+      background:linear-gradient(145deg,#2563eb,#5a7df0);color:#fff;border-radius:28px;
+      padding:24px;box-shadow:var(--shadow);position:relative;overflow:hidden
+    }
+    .hero:after{content:"";position:absolute;width:180px;height:180px;border-radius:50%;right:-60px;top:-70px;background:rgba(255,255,255,.12)}
+    .hero h2{margin:0 0 8px;font-size:27px;letter-spacing:.2px}
+    .hero p{margin:0;opacity:.88;line-height:1.6}
+    .hero-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px}
+    .hero-stat{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:12px}
+    .hero-stat b{display:block;font-size:22px}.hero-stat span{font-size:12px;opacity:.85}
+    .section-title{display:flex;align-items:center;justify-content:space-between;margin:24px 2px 12px}
+    .section-title h3{margin:0;font-size:17px}.section-title small{color:var(--muted)}
+    .actions{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .action{
+      border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:20px;
+      padding:17px;text-align:left;box-shadow:0 5px 18px rgba(25,38,64,.05)
+    }
+    .action strong{display:block;font-size:16px;margin-bottom:5px}
+    .action span{font-size:12px;color:var(--muted);line-height:1.45}
+    .action.primary{background:var(--primary);color:white;border-color:transparent}
+    .action.primary span{color:rgba(255,255,255,.82)}
+    .chapter-list{display:grid;gap:10px}
+    .chapter{
+      border:1px solid var(--line);background:var(--card);border-radius:18px;padding:14px 15px;
+      display:flex;align-items:center;gap:12px
+    }
+    .chapter-meta{flex:1;min-width:0}.chapter-meta strong{display:block;font-size:15px}
+    .chapter-meta span{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+    .small-btn,.pill-btn{
+      border:0;border-radius:12px;background:var(--primary-soft);color:var(--primary);
+      padding:9px 12px;font-weight:700;font-size:13px
+    }
+    .notice{margin-top:16px;border:1px solid var(--line);background:var(--card);border-radius:18px;padding:14px;color:var(--muted);font-size:13px;line-height:1.65}
+    .notice.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+    .bottom-nav{
+      position:fixed;z-index:40;left:50%;bottom:0;transform:translateX(-50%);width:min(820px,100%);
+      display:grid;grid-template-columns:repeat(3,1fr);padding:8px max(12px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+      background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(18px);border-top:1px solid var(--line)
+    }
+    .nav-btn{border:0;background:transparent;color:var(--muted);padding:7px 4px;border-radius:12px;font-size:12px}
+    .nav-btn b{display:block;font-size:20px;line-height:1.1;margin-bottom:3px}
+    .nav-btn.active{color:var(--primary);background:var(--primary-soft)}
+    .practice-shell{padding-bottom:20px}
+    .progress-line{height:7px;background:var(--line);border-radius:999px;overflow:hidden;margin:2px 0 14px}
+    .progress-line i{display:block;height:100%;background:var(--primary);width:0;transition:width .25s}
+    .q-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+    .badge{display:inline-flex;align-items:center;border-radius:999px;padding:6px 10px;background:var(--primary-soft);color:var(--primary);font-size:12px;font-weight:700}
+    .badge.neutral{background:var(--card);color:var(--muted);border:1px solid var(--line)}
+    .question-card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px;box-shadow:var(--shadow)}
+    .question-card h2{font-size:20px;line-height:1.65;margin:0 0 18px;font-weight:750}
+    .option-list{display:grid;gap:11px}
+    .option{
+      width:100%;border:1.5px solid var(--line);background:var(--card);color:var(--text);
+      border-radius:17px;padding:14px;text-align:left;display:flex;gap:12px;align-items:flex-start;line-height:1.55
+    }
+    .option-key{
+      flex:0 0 30px;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;
+      background:var(--bg);font-weight:800;color:var(--muted)
+    }
+    .option.selected{border-color:var(--primary);background:var(--primary-soft)}
+    .option.selected .option-key{background:var(--primary);color:white}
+    .option.correct-option{border-color:var(--good);background:var(--good-soft)}
+    .option.correct-option .option-key{background:var(--good);color:white}
+    .option.wrong-selected{border-color:var(--bad);background:var(--bad-soft)}
+    .option.wrong-selected .option-key{background:var(--bad);color:white}
+    .question-history{margin:0 0 17px;border:1px solid var(--line);background:var(--bg);border-radius:15px;padding:12px 13px}
+    .history-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+    .history-head b{font-size:13px}.mastery{font-size:11px;font-weight:800;border-radius:999px;padding:4px 8px;background:var(--card);color:var(--muted);border:1px solid var(--line)}
+    .mastery.reinforce{background:var(--bad-soft);color:var(--bad);border-color:transparent}.mastery.familiar{background:var(--warn-soft);color:var(--warn);border-color:transparent}.mastery.mastered{background:var(--good-soft);color:var(--good);border-color:transparent}
+    .history-chips{display:flex;gap:7px;flex-wrap:wrap}.history-chip{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:12px;color:var(--muted)}
+    .history-chip.good{color:var(--good)}.history-chip.bad{color:var(--bad)}.history-note{margin-top:8px;color:var(--muted);font-size:11px;line-height:1.5}
+    .recent-history{margin-top:12px;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.recent-title{display:block;font-weight:800;margin-bottom:8px}
+    .recent-attempts{display:flex;gap:7px;flex-wrap:wrap}.recent-attempt{border-radius:10px;padding:7px 9px;font-size:12px;border:1px solid var(--line);background:var(--bg)}
+    .recent-attempt.good{color:var(--good);border-color:rgba(5,150,105,.25)}.recent-attempt.bad{color:var(--bad);border-color:rgba(220,38,38,.25)}.recent-attempt small{display:block;color:var(--muted);margin-top:2px}
+    .q-actions{display:flex;gap:10px;margin-top:16px}
+    .btn{
+      border:0;border-radius:15px;padding:13px 16px;font-weight:750;background:var(--primary);color:white;
+      min-height:48px
+    }
+    .btn.secondary{background:var(--card);color:var(--text);border:1px solid var(--line)}
+    .btn.good{background:var(--good)}
+    .btn.block{width:100%}.q-actions .btn{flex:1}
+    .feedback{margin-top:16px;border-radius:17px;padding:15px;line-height:1.65;display:none}
+    .feedback.show{display:block}.feedback.good{background:var(--good-soft);color:var(--good)}.feedback.bad{background:var(--bad-soft);color:var(--bad)}
+    .feedback strong{display:block;margin-bottom:5px}.explain{margin-top:12px;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px}
+    .explain-title{display:block;color:var(--good);margin-bottom:8px;font-weight:800}
+    .explain-body{white-space:pre-line;line-height:1.78}
+    .source-note{margin-top:9px;background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px;font-size:12px}
+    .pager{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+    .form-card,.panel{background:var(--card);border:1px solid var(--line);border-radius:21px;padding:17px}
+    .filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .field{display:grid;gap:6px}.field.full{grid-column:1/-1}.field label{font-size:12px;color:var(--muted);font-weight:700}
+    input[type=search],select{
+      width:100%;min-height:46px;border:1px solid var(--line);background:var(--bg);color:var(--text);
+      border-radius:14px;padding:10px 12px;outline:none
+    }
+    input[type=search]:focus,select:focus{border-color:var(--primary)}
+    .browse-list{display:grid;gap:10px;margin-top:12px}
+    details.q-row{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0 14px}
+    details.q-row summary{cursor:pointer;padding:14px 0;line-height:1.55;list-style:none}
+    details.q-row summary::-webkit-details-marker{display:none}
+    .row-meta{font-size:11px;color:var(--muted);display:block;margin-bottom:5px}
+    .row-answer{border-top:1px solid var(--line);padding:12px 0 15px;line-height:1.65;font-size:14px}
+    .row-answer b{color:var(--good)}
+    .stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}
+    .stat-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+    .stat-card b{display:block;font-size:25px;margin-bottom:4px}.stat-card span{font-size:12px;color:var(--muted)}
+    .weak-list{display:grid;gap:9px}.weak-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+    .weak-row:last-child{border-bottom:0}.weak-row span{color:var(--muted);font-size:13px}
+    .tools{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    dialog{border:0;border-radius:24px;background:var(--card);color:var(--text);padding:0;width:min(92vw,520px);box-shadow:0 24px 80px rgba(0,0,0,.3)}
+    dialog::backdrop{background:rgba(0,0,0,.48);backdrop-filter:blur(4px)}
+    .dialog-body{padding:20px}.dialog-body h3{margin:0 0 16px}.dialog-actions{display:flex;gap:10px;margin-top:16px}.dialog-actions button{flex:1}
+    .empty{text-align:center;padding:40px 20px;color:var(--muted)}
+    .complete{text-align:center;padding:26px 12px}.complete .big{font-size:54px;margin-bottom:8px}.complete h2{margin:0 0 8px}.complete p{color:var(--muted)}
+    .toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);background:#101827;color:white;padding:11px 15px;border-radius:12px;opacity:0;pointer-events:none;transition:.2s;z-index:80;font-size:13px}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+    .hidden{display:none!important}
+    @media (max-width:560px){
+      main{padding:13px}.hero{padding:20px}.hero h2{font-size:24px}.actions{grid-template-columns:1fr 1fr}
+      .question-card{padding:17px}.question-card h2{font-size:18px}.filters{grid-template-columns:1fr}
+      .field.full{grid-column:auto}.q-actions{flex-direction:column}.hero-stat b{font-size:19px}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <button class="icon-btn hidden" id="backBtn" aria-label="返回">‹</button>
+    <h1 id="pageTitle">值班题库 · 通勤刷题</h1>
+    <button class="icon-btn" id="favoriteTopBtn" aria-label="收藏当前题" title="收藏当前题">☆</button>
+  </header>
+
+  <main>
+    <section id="homeScreen" class="screen active">
+      <div class="hero">
+        <h2>通勤路上，随手刷几题</h2>
+        <p>290 道题已整理完成。答题进度只保存在你的浏览器里，断网也能继续。</p>
+        <div class="hero-stats">
+          <div class="hero-stat"><b id="heroAnswered">0</b><span>已刷</span></div>
+          <div class="hero-stat"><b id="heroRate">--</b><span>正确率</span></div>
+          <div class="hero-stat"><b id="heroWrong">0</b><span>错题</span></div>
+        </div>
+      </div>
+
+      <div class="section-title"><h3>开始练习</h3><small>适合碎片时间</small></div>
+      <div class="actions">
+        <button class="action primary" data-action="commute">
+          <strong>🚇 通勤 20 题</strong><span>优先错题和未做题，自动随机组合</span>
+        </button>
+        <button class="action" data-action="continue">
+          <strong>▶ 继续上次</strong><span id="continueText">还没有未完成的练习</span>
+        </button>
+        <button class="action" data-action="custom">
+          <strong>⚙ 自定义练习</strong><span>按题型、章节、数量和顺序组卷</span>
+        </button>
+        <button class="action" data-action="wrong">
+          <strong>↻ 错题重练</strong><span>只刷当前错题，连续答对 2 次后移出</span>
+        </button>
+        <button class="action" data-action="memorize">
+          <strong>👀 背题模式</strong><span>直接显示答案、逐项辨析与术语说明，不计入成绩</span>
+        </button>
+        <button class="action" data-action="favorites">
+          <strong>★ 收藏题目</strong><span>集中复习你手动收藏的题目</span>
+        </button>
+      </div>
+
+      <div class="section-title"><h3>按章节刷</h3><small id="chapterCount"></small></div>
+      <div id="chapterList" class="chapter-list"></div>
+
+      <div class="notice warn">
+        数据校验提示：原题库第 192 题未写明“答案”，但紧随其后的说明表明该陈述不成立。本网页将其标为 B（错误），并在题目解析处保留来源说明。
+      </div>
+      <div class="notice">
+        290 道题均已补充新人友好的详细解析、选项辨析和相关术语说明。制度时限和平台专用命令请以本单位现行规程与实际环境为准。
+      </div>
+    </section>
+
+    <section id="practiceScreen" class="screen">
+      <div class="practice-shell">
+        <div class="progress-line"><i id="sessionProgress"></i></div>
+        <div id="questionArea"></div>
+      </div>
+    </section>
+
+    <section id="browseScreen" class="screen">
+      <div class="form-card">
+        <div class="filters">
+          <div class="field full">
+            <label for="searchInput">搜索题干、选项或解析</label>
+            <input id="searchInput" type="search" placeholder="例如：UPS、AGC、检修票">
+          </div>
+          <div class="field">
+            <label for="browseType">题型</label>
+            <select id="browseType"></select>
+          </div>
+          <div class="field">
+            <label for="browseSection">章节</label>
+            <select id="browseSection"></select>
+          </div>
+        </div>
+      </div>
+      <div class="section-title"><h3>题库浏览</h3><small id="browseCount"></small></div>
+      <div id="browseList" class="browse-list"></div>
+    </section>
+
+    <section id="progressScreen" class="screen">
+      <div id="progressStats" class="stat-grid"></div>
+      <div class="section-title"><h3>题型进度</h3><small>以最近一次作答为准</small></div>
+      <div id="typeProgress" class="panel weak-list"></div>
+      <div class="section-title"><h3>薄弱章节</h3><small>优先显示已作答章节</small></div>
+      <div id="weakChapters" class="panel weak-list"></div>
+      <div class="section-title"><h3>数据管理</h3><small>跨设备可手动迁移</small></div>
+      <div class="tools">
+        <button class="btn secondary" id="exportBtn">导出进度</button>
+        <button class="btn secondary" id="importBtn">导入进度</button>
+        <input id="importFile" class="hidden" type="file" accept="application/json">
+        <button class="btn secondary" id="resetBtn">清空记录</button>
+        <button class="btn secondary" id="installHelpBtn">安装说明</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="nav-btn active" data-screen="home"><b>⌂</b>首页</button>
+    <button class="nav-btn" data-screen="browse"><b>⌕</b>题库</button>
+    <button class="nav-btn" data-screen="progress"><b>◎</b>进度</button>
+  </nav>
+</div>
+
+<dialog id="setupDialog">
+  <form method="dialog" class="dialog-body" id="setupForm">
+    <h3>自定义练习</h3>
+    <div class="filters">
+      <div class="field">
+        <label for="setupType">题型</label>
+        <select id="setupType"></select>
+      </div>
+      <div class="field">
+        <label for="setupSection">章节</label>
+        <select id="setupSection"></select>
+      </div>
+      <div class="field">
+        <label for="setupCount">题量</label>
+        <select id="setupCount">
+          <option value="10">10 题</option>
+          <option value="20" selected>20 题</option>
+          <option value="50">50 题</option>
+          <option value="all">全部</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="setupOrder">顺序</label>
+        <select id="setupOrder">
+          <option value="random">随机</option>
+          <option value="sequential">题库顺序</option>
+        </select>
+      </div>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn secondary" value="cancel">取消</button>
+      <button class="btn" id="startCustomBtn" value="default">开始</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="helpDialog">
+  <div class="dialog-body">
+    <h3>手机使用方式</h3>
+    <p style="line-height:1.75;color:var(--muted)">
+      <b>立即使用：</b>把单文件 HTML 保存到手机，用浏览器打开即可，所有题目和进度都在本机。<br><br>
+      <b>像 App 一样安装：</b>将 PWA 压缩包解压并上传到 GitHub Pages、Cloudflare Pages、Netlify 等静态托管服务；用手机浏览器打开后，选择“添加到主屏幕”。
+    </p>
+    <button class="btn block" onclick="document.getElementById('helpDialog').close()">知道了</button>
+  </div>
+</dialog>
+
+<div id="toast" class="toast"></div>
+
+<script src="./explanations.js"></script>
+<script>
+const QUESTIONS = [{"type":"single","section":"（一）运行监视","question":"自动化值班开展综合智能告警功能监视时，无需开展的工作是（____）。","options":[{"key":"A","text":"确认告警推送信息是否误报"},{"key":"B","text":"详细分析告警漏报原因"},{"key":"C","text":"配合调度检查告警信息是否漏报"},{"key":"D","text":"检查正确推送的告警信息中是否存在数据源漏报"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":1},{"type":"single","section":"（一）运行监视","question":"发现某总加等核心监视数据发生跳变后，需开展的工作不包括（____）。","options":[{"key":"A","text":"立即修改跳变数据"},{"key":"B","text":"确认跳变数据来源"},{"key":"C","text":"通知相关专责或单位排查跳变原因"},{"key":"D","text":"若数据影响报表生成，在相关专业或专责的许可下修改数据。"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":2},{"type":"single","section":"（一）运行监视","question":"自动化值班监视涉及的巡视地点无需包含（____）。","options":[{"key":"A","text":"自动化机房各区域"},{"key":"B","text":"调度大屏幕设备间"},{"key":"C","text":"UPS电源室、蓄电池室"},{"key":"D","text":"安装有延伸工作站的办公室"}],"answer":"D","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":3},{"type":"single","section":"（一）运行监视","question":"DL/T5003-2017中要求双机运行时单机UPS负载率不大于（____）。","options":[{"key":"A","text":"30%"},{"key":"B","text":"35%"},{"key":"C","text":"40%"},{"key":"D","text":"50%"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":4},{"type":"single","section":"（一）运行监视","question":"基础数据重点监视的内容不包括（____）。","options":[{"key":"A","text":"遥测数据跳变"},{"key":"B","text":"遥测数据不刷新"},{"key":"C","text":"遥信频繁变位"},{"key":"D","text":"单个遥信数据不刷新"}],"answer":"D","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":5},{"type":"single","section":"（一）运行监视","question":"在实时运行方式下，系统潮流接线图中的潮流方向与遥测实际测量值的( )一致。","options":[{"key":"A","text":"正值方向"},{"key":"B","text":"负值方向"},{"key":"C","text":"任意方向"},{"key":"D","text":"无方向"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":6},{"type":"single","section":"（一）运行监视","question":"下列选项哪个是遥信（ ）。","options":[{"key":"A","text":"有功"},{"key":"B","text":"断路器状态"},{"key":"C","text":"无功"},{"key":"D","text":"电压"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":7},{"type":"single","section":"（一）运行监视","question":"SCADA常规操作功能主要包括：（ ）、封锁/解封锁、告警抑制及恢复、遥控闭锁/解闭锁、标志牌操作、通用菜单操作。","options":[{"key":"A","text":"人工置数"},{"key":"B","text":"启动前置链路"},{"key":"C","text":"停止前置链路"},{"key":"D","text":"以上均是"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":8},{"type":"single","section":"（一）运行监视","question":"自动化告警主要包括电力系统的实时信息和系统本身的重要运行信息，类型主要有事故、（ ）、遥信操作、遥测操作、系统资源等。","options":[{"key":"A","text":"遥信变位"},{"key":"B","text":"遥测越限"},{"key":"C","text":"网络工况"},{"key":"D","text":"以上均是"}],"answer":"D","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":9},{"type":"single","section":"（二）异常处置","question":"紧急缺陷指自动化系统、设备和数据发生异常，严重影响调控业务，应马上处理并在（____）小时内消除或落实管控措施的缺陷。","options":[{"key":"A","text":"1"},{"key":"B","text":"2"},{"key":"C","text":"3"},{"key":"D","text":"4"}],"answer":"D","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":10},{"type":"single","section":"（二）异常处置","question":"对于（____）故障引起的数据异常，经本单位调度员同意，值长或经授权的值班员可执行数据封锁、人工置数、数据对端代等临时处置举措。","options":[{"key":"A","text":"主站"},{"key":"B","text":"厂站"},{"key":"C","text":"数据网"},{"key":"D","text":"机房动环"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":11},{"type":"single","section":"（二）异常处置","question":"自动化值班人员应熟知（____），参与各类应急培训和应急演练，具备协调处置自动化系统各类突发事件的能力","options":[{"key":"A","text":"应急预案"},{"key":"B","text":"系统操作手册"},{"key":"C","text":"故障处置流程"},{"key":"D","text":"系统运维手册"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":12},{"type":"single","section":"（二）异常处置","question":"SCADA系统中大面积厂站实时数据不刷新，值班员应首先检查（____）。","options":[{"key":"A","text":"调度员工作站"},{"key":"B","text":"历史服务器磁盘空间"},{"key":"C","text":"前置机服务状态"},{"key":"D","text":"数据库同步进程"}],"answer":"C","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":13},{"type":"single","section":"（二）异常处置","question":"某调度席位工作站人机界面卡死，其他席位正常，值班员应优先（____）。","options":[{"key":"A","text":"重启SCADA服务"},{"key":"B","text":"重启工作站图形进程"},{"key":"C","text":"切换备用系统"},{"key":"D","text":"检查交换机"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":14},{"type":"single","section":"（二）异常处置","question":"同一片区多个厂站远动实时数据通信同时中断，值班员应优先排查（____）。","options":[{"key":"A","text":"SCADA服务"},{"key":"B","text":"该片区汇聚路由器"},{"key":"C","text":"历史数据库服务"},{"key":"D","text":"纵向加密装置"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":15},{"type":"single","section":"（二）异常处置","question":"厂站某一条500kV线路有功功率频繁跳变至0，值班员首先应（____）。","options":[{"key":"A","text":"重启主站SCADA服务"},{"key":"B","text":"线路对端代"},{"key":"C","text":"切换通信通道"},{"key":"D","text":"校准时间同步"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":16},{"type":"single","section":"（二）异常处置","question":"发现磁盘空间异常增长，值班员首先应（____）。","options":[{"key":"A","text":"扩容存储硬件"},{"key":"B","text":"重启数据库"},{"key":"C","text":"清理临时文件"},{"key":"D","text":"禁用监控告警"}],"answer":"C","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":17},{"type":"single","section":"（二）异常处置","question":"调度员工作站系统时间存在偏差，值班员首先应（____）。","options":[{"key":"A","text":"重启北斗主时钟"},{"key":"B","text":"重启本机NTP对时服务"},{"key":"C","text":"采用互联网公共时钟"},{"key":"D","text":"手机手动校时"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":18},{"type":"single","section":"（二）异常处置","question":"某厂站遥信信号频繁抖动，值班员首先应检查（____）。","options":[{"key":"A","text":"前置实时数据报文"},{"key":"B","text":"网络延时"},{"key":"C","text":"服务器内存"},{"key":"D","text":"纵向加密装置策略"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":19},{"type":"single","section":"（二）异常处置","question":"在服务器上发现恶意程序运行，值班员首先应（____）。","options":[{"key":"A","text":"优先保存证据"},{"key":"B","text":"立即断网隔离"},{"key":"C","text":"分析代码逻辑"},{"key":"D","text":"上报后等待指令"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":20},{"type":"single","section":"（二）异常处置","question":"主备调系统切换前，值班员首先应验证（____）。","options":[{"key":"A","text":"历史数据库状态"},{"key":"B","text":"服务器运行状态"},{"key":"C","text":"主备调系统实时数据一致性"},{"key":"D","text":"用户权限"}],"answer":"C","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":21},{"type":"single","section":"（二）异常处置","question":"机房UPS持续告警，值班员应优先（____）。","options":[{"key":"A","text":"关闭所有负载"},{"key":"B","text":"检查UPS状态与负载率"},{"key":"C","text":"断开市电输入"},{"key":"D","text":"启动柴油发电机"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":22},{"type":"single","section":"（二）异常处置","question":"发现机房精密空调有漏水告警，值班员应立即（____）。","options":[{"key":"A","text":"关闭精密空调"},{"key":"B","text":"启动换气扇"},{"key":"C","text":"启动除湿机"},{"key":"D","text":"关闭精密空调进水阀"}],"answer":"D","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":23},{"type":"single","section":"（二）异常处置","question":"新能源场站AGC频繁退出调节，值班员应优先检查（____）。","options":[{"key":"A","text":"网络延迟"},{"key":"B","text":"服务器内存占用"},{"key":"C","text":"厂站发电有功数据"},{"key":"D","text":"纵向加密装置"}],"answer":"C","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":24},{"type":"single","section":"（二）异常处置","question":"遥控操作时提示“对象未定义”，值班员应优先检查（____）。","options":[{"key":"A","text":"实时数据库"},{"key":"B","text":"遥控参数定义"},{"key":"C","text":"前置通信规约"},{"key":"D","text":"权限服务"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":25},{"type":"single","section":"（二）异常处置","question":"AVC控制指令被厂站拒动，值班员应优先检查（____）。","options":[{"key":"A","text":"厂站上送无功控制闭锁信号"},{"key":"B","text":"网络带宽利用率"},{"key":"C","text":"历史数据存储状态"},{"key":"D","text":"纵向加密装置"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":26},{"type":"single","section":"（三）系统操作","question":"当链路出现不稳定的情况，为了测试网络丢包率和稳定性，应使用指令（____）。","options":[{"key":"A","text":"ping -a"},{"key":"B","text":"ping -w"},{"key":"C","text":"ping -t"},{"key":"D","text":"ping -l"}],"answer":"C","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":27},{"type":"single","section":"（三）系统操作","question":"不能用来扑救带电设备火灾的灭火器是（____）。","options":[{"key":"A","text":"泡沫灭火器"},{"key":"B","text":"二氧化碳灭火器"},{"key":"C","text":"干式灭火器"},{"key":"D","text":"风力灭火器"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":28},{"type":"single","section":"（三）系统操作","question":"在麒麟或凝思操作系统中，使用ping命令测试网络可以（____）。","options":[{"key":"A","text":"检查链路协议是否正常运行"},{"key":"B","text":"检查目标网络是否在路由表中"},{"key":"C","text":"检查应用程序是否正常"},{"key":"D","text":"检查网络中的源IP到目标IP的网络是否可达。"}],"answer":"D","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":29},{"type":"single","section":"（三）系统操作","question":"当网络出现延时较大，为定位故障点，首先需要查看路由经过哪些节点，应该使用下面那条命令（____）。","options":[{"key":"A","text":"traceroute"},{"key":"B","text":"ping"},{"key":"C","text":"display ip routing-table"},{"key":"D","text":"ifconfig"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":30},{"type":"single","section":"（三）系统操作","question":"D5000可设置遥测限值，当遥测值超过设定限值时会产生告警，通过（____）工具可以查看告警信息。","options":[{"key":"A","text":"报文信息"},{"key":"B","text":"SCADA程序日志"},{"key":"C","text":"告警查询工具"},{"key":"D","text":"以上都可以"}],"answer":"C","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":31},{"type":"single","section":"（三）系统操作","question":"值班员在巡检中发现某条线路的遥测是不刷新状态，想要启动该线路所在厂站的自动对端代，应进入实时库中的（____）表中进行设置。","options":[{"key":"A","text":"厂站表"},{"key":"B","text":"断路器表"},{"key":"C","text":"线路表"},{"key":"D","text":"母线表"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":32},{"type":"single","section":"（三）系统操作","question":"在D5000系统中，手动停止一个应用的命令是：（ ）。","options":[{"key":"A","text":"manual_app_start"},{"key":"B","text":"manual_app_stop"},{"key":"C","text":"app_switch"},{"key":"D","text":"sys_ctl"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":33},{"type":"single","section":"（三）系统操作","question":"调度主站应用系统与厂站之间使用调度数据网双平面进行进行数据采集，为了保证端到端的网络连通性，需要（____）。","options":[{"key":"A","text":"修改调度数据网络配置"},{"key":"B","text":"配置两端主机的路由策略"},{"key":"C","text":"配置厂站主机的路由策略"},{"key":"D","text":"配置主站主机的路由策略"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":34},{"type":"single","section":"（三）系统操作","question":"值班时收到某1号服务器断网告警，第一步应采取的操作是（____）。","options":[{"key":"A","text":"通知网络专责开展故障排查。"},{"key":"B","text":"通知业务专责开展故障排查。"},{"key":"C","text":"在工作站上ping该服务器，并使用ss命令检查相关应用工况。"},{"key":"D","text":"将2号服务器切为主机，防止1号机断网影响业务。"}],"answer":"C","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":35},{"type":"single","section":"（三）系统操作","question":"以下哪些内容不是值班信号封锁操作票必须填写的内容。","options":[{"key":"A","text":"操作人"},{"key":"B","text":"监护人"},{"key":"C","text":"操作步骤"},{"key":"D","text":"站端汇报人"}],"answer":"D","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":36},{"type":"single","section":"（三）系统操作","question":"如何查看SCADA应用主备机（____）。","options":[{"key":"A","text":"app_switch"},{"key":"B","text":"ss"},{"key":"C","text":"seeproc"},{"key":"D","text":"see"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":37},{"type":"single","section":"（三）系统操作","question":"若值班时发现某工作站var目录下磁盘越线告警，第一步应登录对应节点输入（____），查看该磁盘空间占用情况。","options":[{"key":"A","text":"df"},{"key":"B","text":"du"},{"key":"C","text":"ls"},{"key":"D","text":"fdisk -l"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":38},{"type":"single","section":"（四）检修工作","question":"自动化设备已经发生故障或事故，须立即进行抢修恢复的工作应报（____）。","options":[{"key":"A","text":"计划检修"},{"key":"B","text":"临时检修"},{"key":"C","text":"故障抢修"},{"key":"D","text":"年度检修"}],"answer":"C","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":39},{"type":"single","section":"（四）检修工作","question":"检修申请单能够延期（____）次。","options":[{"key":"A","text":"1"},{"key":"B","text":"2"},{"key":"C","text":"3"},{"key":"D","text":"4"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":40},{"type":"single","section":"（四）检修工作","question":"完成检修前准备工作后，由检修票（____）电话或当面向调度自动化主站值班员申请开工。","options":[{"key":"A","text":"负责人"},{"key":"B","text":"签发人"},{"key":"C","text":"许可人"},{"key":"D","text":"监护人"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":41},{"type":"single","section":"（四）检修工作","question":"检修申请批准后，因申请单位原因不能按时开工的，须在（____）向相关调度机构自动化值班人员报备","options":[{"key":"A","text":"批准的检修工期结束前"},{"key":"B","text":"批准的检修工期结束后"},{"key":"C","text":"批准开工时间前"},{"key":"D","text":"批准开工时间后"}],"answer":"C","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":42},{"type":"single","section":"（四）检修工作","question":"已开工的检修工作，当电网出现异常情况时，若异常与本工作有关，须（____）。","options":[{"key":"A","text":"保持现状"},{"key":"B","text":"延期开工"},{"key":"C","text":"暂停检修工作"},{"key":"D","text":"终止检修工作"}],"answer":"D","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":43},{"type":"single","section":"（四）检修工作","question":"厂站侧检修工作，除写明厂站采取的安全措施外，还应写明需相关调度主站配合采取的安全措施，如主站进行（____）、链路切换、PMU配置召唤","options":[{"key":"A","text":"节点切换"},{"key":"B","text":"程序及配置备份"},{"key":"C","text":"数据封锁"},{"key":"D","text":"业务冗余"}],"answer":"C","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":44},{"type":"single","section":"（四）检修工作","question":"某省调计划对一套主备部署的调度支持系统进行软件升级，该工作已列入月度计划。请问他们最晚应在计划开工日期前多少个工作日提交检修票申请？","options":[{"key":"A","text":"1个工作日"},{"key":"B","text":"3个工作日"},{"key":"C","text":"5个工作日"},{"key":"D","text":"无需提前，当天申请即可"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":45},{"type":"single","section":"（四）检修工作","question":"调度自动化系统及设备检修完成检修前准备工作后，由检修票负责人电话或当面向（____）申请开工","options":[{"key":"A","text":"调度自动化主站值班员"},{"key":"B","text":"工作负责人"},{"key":"C","text":"工作票签发人"},{"key":"D","text":"调度自动化主站运维人员"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":46},{"type":"single","section":"（四）检修工作","question":"根据《调度自动化设备检修计划填报工作要求》，各省调应在每月几号前，完成次月自动化设备月度检修计划预审并向属地网调提报？","options":[{"key":"A","text":"15日前"},{"key":"B","text":"18日前"},{"key":"C","text":"20日前"},{"key":"D","text":"每月最后一个工作日前"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":47},{"type":"single","section":"（四）检修工作","question":"在检修过程中，当电网出现异常或发生事故时，现场检修人员应如何处置？","options":[{"key":"A","text":"继续工作，尽快完成"},{"key":"B","text":"立即停止操作，待接到许可后方可恢复工作"},{"key":"C","text":"自行判断，若与检修工作无关可继续"},{"key":"D","text":"向本单位负责人汇报，等待指令"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":48},{"type":"single","section":"（五）基础知识","question":"日常维护中发现拓扑着色错误，下列哪一项不可能是错误原因（____）。","options":[{"key":"A","text":"开关状态错误"},{"key":"B","text":"拓扑着色模块功能缺陷"},{"key":"C","text":"画图错误"},{"key":"D","text":"设备参数错误"}],"answer":"D","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":49},{"type":"single","section":"（五）基础知识","question":"当电网系统出现事故时，可使用SCADA的（____）工具进行查验，了解事故发生时的数据变化情况。","options":[{"key":"A","text":"事故追忆"},{"key":"B","text":"事故回看"},{"key":"C","text":"事故记录"},{"key":"D","text":"事故录像"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":50},{"type":"single","section":"（五）基础知识","question":"（____）是能量管理系统的主站系统的基础，必须保证运行的稳定可靠。","options":[{"key":"A","text":"SCADA"},{"key":"B","text":"AGC"},{"key":"C","text":"NAS"},{"key":"D","text":"DTS"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":51},{"type":"single","section":"（五）基础知识","question":"SCADA历史数据保存的时间长短取决于历史数据服务器的（____）。","options":[{"key":"A","text":"CPU速度快慢"},{"key":"B","text":"内存容量大小"},{"key":"C","text":"硬盘容量大小"},{"key":"D","text":"CPU缓存容量大小"}],"answer":"C","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":52},{"type":"single","section":"（五）基础知识","question":"对UPS电源进行巡检时，首要检查的核心参数是（____）。","options":[{"key":"A","text":"设备外观清洁度"},{"key":"B","text":"输出电压与频率"},{"key":"C","text":"风扇运行噪音"},{"key":"D","text":"柜体指示灯颜色"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":53},{"type":"single","section":"（五）基础知识","question":"电源系统环境巡检要求，机房温度应控制在（____）范围内。","options":[{"key":"A","text":"5℃-15℃"},{"key":"B","text":"36℃-40℃"},{"key":"C","text":"28℃-35℃"},{"key":"D","text":"18℃-27℃"}],"answer":"D","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":54},{"type":"single","section":"（五）基础知识","question":"巡检中发现电源电缆接头处有发热现象（用红外测温仪检测超过60℃），最可能的原因是（____）。","options":[{"key":"A","text":"电缆长度过长"},{"key":"B","text":"环境温度偏高"},{"key":"C","text":"电缆颜色不统一"},{"key":"D","text":"接头松动接触不良"}],"answer":"D","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":55},{"type":"single","section":"（五）基础知识","question":"蓄电池组巡检中，单节电池电压的正常范围通常是（以12V铅酸蓄电池为例）（____）。","options":[{"key":"A","text":"10.5V-11.5V"},{"key":"B","text":"12.0V-12.8V"},{"key":"C","text":"13.0V-14.0V"},{"key":"D","text":"14.5V-15.0V"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":56},{"type":"single","section":"（五）基础知识","question":"电力调度自动化系统是由（____）构成。","options":[{"key":"A","text":"远动系统、综自系统、通信系统"},{"key":"B","text":"子站设备、数据传输通道、主站系统"},{"key":"C","text":"综自系统、远动系统、主站系统"},{"key":"D","text":"信息采集系统、信息传输系统、信息接收系统"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":57},{"type":"single","section":"（五）基础知识","question":"在智能电网调度控制系统内部，各类应用之间的所有数据交互均是通过（____）进行的。","options":[{"key":"A","text":"人机界面"},{"key":"B","text":"基础平台"},{"key":"C","text":"数据文件"},{"key":"D","text":"HTTP"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":58},{"type":"single","section":"（五）基础知识","question":"为保证能量管理系统主站系统运行稳定可靠，其主要设备通常采用（____）配置","options":[{"key":"A","text":"开放技术"},{"key":"B","text":"冗余技术"},{"key":"C","text":"互操作技术"},{"key":"D","text":"同步技术"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":59},{"type":"single","section":"（五）基础知识","question":"查看本机系统运行状态的命令是（____）。","options":[{"key":"A","text":"seeproc"},{"key":"B","text":"showservice"},{"key":"C","text":"show run"},{"key":"D","text":"ps -ef|grep"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":60},{"type":"single","section":"（五）基础知识","question":"多源数据是指实时数据库中的某一数据点拥有多个数据来源，经判断后将最优数据放入（____）中，提供智能电网调度控制系统的各个应用功能使用。","options":[{"key":"A","text":"实时数据库"},{"key":"B","text":"历史数据库"},{"key":"C","text":"商用数据库"},{"key":"D","text":"应用软件"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":61},{"type":"single","section":"（五）基础知识","question":"在麒麟或凝思操作系统中，top命令的作用是（____）。","options":[{"key":"A","text":"查看系统资源使用情况"},{"key":"B","text":"查看当前运行的进程"},{"key":"C","text":"终止进程"},{"key":"D","text":"查看文件内容"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":62},{"type":"single","section":"（五）基础知识","question":"在麒麟或凝思操作系统中，能查看磁盘剩余空间的命令是（____）。","options":[{"key":"A","text":"du -sh"},{"key":"B","text":"df -h"},{"key":"C","text":"ls -l"},{"key":"D","text":"fdisk -l"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":63},{"type":"single","section":"（五）基础知识","question":"在麒麟或凝思操作系统中，显示当前目录的命令是（____）。","options":[{"key":"A","text":"find"},{"key":"B","text":"pwd"},{"key":"C","text":"cd"},{"key":"D","text":"mv"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":64},{"type":"single","section":"（五）基础知识","question":"在麒麟或凝思操作系统中，查看当前系统时间的命令是（____）。","options":[{"key":"A","text":"time"},{"key":"B","text":"clock"},{"key":"C","text":"date"},{"key":"D","text":"timedate"}],"answer":"C","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":65},{"type":"single","section":"（五）基础知识","question":"在麒麟或凝思操作系统中，用于复制文件或目录的命令是（____）。","options":[{"key":"A","text":"mv"},{"key":"B","text":"cp"},{"key":"C","text":"rm"},{"key":"D","text":"mkdir"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":66},{"type":"single","section":"（五）基础知识","question":"以下数据库操作中的高危命令关键字的是（____）","options":[{"key":"A","text":"select"},{"key":"B","text":"show"},{"key":"C","text":"drop"},{"key":"D","text":"以上均不是"}],"answer":"C","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":67},{"type":"single","section":"（五）基础知识","question":"要删除t1表中的某些数据，正确SQL是（____）","options":[{"key":"A","text":"select * from t1"},{"key":"B","text":"drop table t1"},{"key":"C","text":"delete from t1 where id = xxx"},{"key":"D","text":"alter table t1 add text(varchar(10));"}],"answer":"C","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":68},{"type":"single","section":"（五）基础知识","question":"以下属于国产数据库的是（____）","options":[{"key":"A","text":"KingBase(金仓)"},{"key":"B","text":"Oracle(甲骨文)"},{"key":"C","text":"Mysql"},{"key":"D","text":"PostgreSQL"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":69},{"type":"single","section":"（五）基础知识","question":"PAS应用电网建模中，等值原则是能对本系统提供功率支持的外部线路等值成发电机，只从本系统吸收功率的外部线路（____）。","options":[{"key":"A","text":"取消PAS应用"},{"key":"B","text":"等值成发电机"},{"key":"C","text":"等值成负荷"},{"key":"D","text":"不等值"}],"answer":"C","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":70},{"type":"single","section":"（五）基础知识","question":"PAS应用中，影响状态估计量测覆盖率的主要因素是（____）。","options":[{"key":"A","text":"遥测"},{"key":"B","text":"遥信"},{"key":"C","text":"量测的分布"},{"key":"D","text":"电网接线方式"}],"answer":"C","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":71},{"type":"single","section":"（五）基础知识","question":"PAS应用中，网络建模模块提供了模型生成、（____）等辅助工具。","options":[{"key":"A","text":"转换和验证"},{"key":"B","text":"验证和等值"},{"key":"C","text":"等值和转换"},{"key":"D","text":"计算和等值"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":72},{"type":"single","section":"（五）基础知识","question":"AGC调频属于（____）。","options":[{"key":"A","text":"一次调频"},{"key":"B","text":"二次调频"},{"key":"C","text":"三次调频"},{"key":"D","text":"四次调频"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":73},{"type":"single","section":"（五）基础知识","question":"调度主站AGC控制命令通过（____）方式下发电厂。","options":[{"key":"A","text":"遥测"},{"key":"B","text":"遥信"},{"key":"C","text":"遥调"},{"key":"D","text":"遥控"}],"answer":"C","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":74},{"type":"single","section":"（五）基础知识","question":"调度主站AGC应用的控制区运行状态要启用时修改为以下选项（____）。","options":[{"key":"A","text":"RUN"},{"key":"B","text":"PAUS"},{"key":"C","text":"STOP"},{"key":"D","text":"ERR"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":75},{"type":"single","section":"（五）基础知识","question":"调度主站AGC应用的自动调频控制模式是以下选项（____）。","options":[{"key":"A","text":"MANU"},{"key":"B","text":"AUTOR"},{"key":"C","text":"SCHEO"},{"key":"D","text":"BASEO"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":76},{"type":"single","section":"（五）基础知识","question":"请选出不是广域测量系统（WAMS）主站与相量测量装置（PMU）通信需要建立的通道（ ）。","options":[{"key":"A","text":"管理管道"},{"key":"B","text":"数据管道"},{"key":"C","text":"文件管道"},{"key":"D","text":"对时管道"}],"answer":"D","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":77},{"type":"single","section":"（五）基础知识","question":"广域相量测量（WAMS）技术通过（____）信息的采集和通信、数据处理、实时相量数据分析处理和存储归档、越限报警、低频振荡监测等，实现对大型互联电网的动态过程监视、事故处理、参数辨识、辅助服务质量监测。","options":[{"key":"A","text":"RTU；"},{"key":"B","text":"保护信息子站；"},{"key":"C","text":"PMU；"},{"key":"D","text":"图形网关机。"}],"answer":"C","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":78},{"type":"single","section":"（五）基础知识","question":"WAMS主站与相量测量装置（PMU）通信的离线数据传输管道是（____）TCP连接。","options":[{"key":"A","text":"独立的"},{"key":"B","text":"与数据流管道共用的"},{"key":"C","text":"与管理管道共用的"},{"key":"D","text":"与其它管道共用的"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":79},{"type":"single","section":"（五）基础知识","question":"PMU主要采集、处理电力系统（____）。","options":[{"key":"A","text":"暂态数据"},{"key":"B","text":"动态数据"},{"key":"C","text":"稳态数据"},{"key":"D","text":"“三态”数据"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":80},{"type":"single","section":"（五）基础知识","question":"相量测量装置（PMU）可为电网的安全提供丰富的数据源,不包括以下那种数据( )。","options":[{"key":"A","text":"正常运行的实时监测数据"},{"key":"B","text":"电度量及系统负荷数据"},{"key":"C","text":"小扰动情况下的离线数据记录"},{"key":"D","text":"大扰动情况下的录波数据记录"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":81},{"type":"single","section":"（五）基础知识","question":"电力调度数据网划分为（____）的是实时子网和非实时子网。","options":[{"key":"A","text":"逻辑隔离"},{"key":"B","text":"物理隔离"},{"key":"C","text":"逻辑物理双隔离"},{"key":"D","text":"互联"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":82},{"type":"single","section":"（五）基础知识","question":"分别处于调度数据网两个不同接入网内的两台计算机需要进行通信时，应（____）。","options":[{"key":"A","text":"将两个接入网的核心节点连接起来，实现互通"},{"key":"B","text":"将两台计算机所在的接入路由器连接起来，实现互通"},{"key":"C","text":"通过骨干网路由配置实现两台计算机的互通"},{"key":"D","text":"处于不同接入网的计算机不能互通"}],"answer":"C","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":83},{"type":"single","section":"（五）基础知识","question":"各级调度机构对所辖调度数据网全网网络节点月可用率指标进行考核，全网网络节点月可用率≥（____）","options":[{"key":"A","text":"0.985"},{"key":"B","text":"0.99"},{"key":"C","text":"0.995"},{"key":"D","text":"0.999"}],"answer":"D","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":84},{"type":"single","section":"（五）基础知识","question":"麒麟和凝思操作系统属于哪种类型的操作系统（____）。","options":[{"key":"A","text":"多用户多任务"},{"key":"B","text":"单用户单任务"},{"key":"C","text":"单用户多任务"},{"key":"D","text":"多用户单任务"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":85},{"type":"single","section":"（五）基础知识","question":"麒麟和凝思操作系统中，用于查找文件的命令是（____）。","options":[{"key":"A","text":"grep"},{"key":"B","text":"find"},{"key":"C","text":"locate"},{"key":"D","text":"search"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":86},{"type":"single","section":"（五）基础知识","question":"麒麟和凝思操作系统中，默认的文件系统类型通常是（____）。","options":[{"key":"A","text":"ext4"},{"key":"B","text":"NTFS"},{"key":"C","text":"FAT32"},{"key":"D","text":"HFS+"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":87},{"type":"single","section":"（五）基础知识","question":"ifconfig命令的主要作用是？","options":[{"key":"A","text":"配置系统的路由表"},{"key":"B","text":"显示和配置网络接口参数"},{"key":"C","text":"测试网络连接质量"},{"key":"D","text":"查看系统的端口监听情况"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":88},{"type":"single","section":"（六）值班纪律","question":"调度自动化运行值班员应经培训，并通过（____），具备相应资质后，方可参与调度自动化运行值班工作。","options":[{"key":"A","text":"公司许可"},{"key":"B","text":"持证上岗考试"},{"key":"C","text":"本级调度许可"},{"key":"D","text":"上级调度许可"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":89},{"type":"single","section":"（六）值班纪律","question":"调度自动化运行值班人员若离岗时间超过（____）时，需经过考试合格后方可重新上岗。","options":[{"key":"A","text":"一个月"},{"key":"B","text":"三个月"},{"key":"C","text":"六个月"},{"key":"D","text":"一年"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":90},{"type":"single","section":"（六）值班纪律","question":"调度自动化主站应设自动化运行值班人员，负责（____）。","options":[{"key":"A","text":"调度管辖范围内自动化系统和设备的日常运行工作"},{"key":"B","text":"主站的系统管理"},{"key":"C","text":"基础数据的管理和维护"},{"key":"D","text":"应用软件的日常运行维护工作"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":91},{"type":"single","section":"（六）值班纪律","question":"调度自动化运行值班员进行数据封锁操作时，应填写相应（____）。","options":[{"key":"A","text":"工作票"},{"key":"B","text":"检修票"},{"key":"C","text":"操作票"},{"key":"D","text":"申请"}],"answer":"C","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":92},{"type":"single","section":"（六）值班纪律","question":"调度自动化运行值班维业务不允许外委，省级以上调度机构应由（____）人员自主实施。","options":[{"key":"A","text":"信通公司"},{"key":"B","text":"自动化处（含分部电网技术中心人员）"},{"key":"C","text":"电科院"},{"key":"D","text":"高压公司"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":93},{"type":"single","section":"（六）值班纪律","question":"对于调度自动化系统运行发生的异常和故障，调度自动化运行值班员应根据（____），启动缺陷、异常处置流程，并进行事件记录和信息报送。","options":[{"key":"A","text":"应急预案"},{"key":"B","text":"检修计划"},{"key":"C","text":"上级指示"},{"key":"D","text":"自动化负责人指示"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":94},{"type":"single","section":"（六）值班纪律","question":"值班期间，调度自动化运行值班员如有特殊情况需要换班、替班或离开时，必须经（____）同意。","options":[{"key":"A","text":"上级调控中心主任"},{"key":"B","text":"本级调控中心主任"},{"key":"C","text":"上级调控中心自动化专业负责人"},{"key":"D","text":"本级调控中心自动化专业负责人"}],"answer":"D","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":95},{"type":"single","section":"（六）值班纪律","question":"针对运行监视和巡视发现的系统异常事件，调度自动化运行值班员应及时启动相应（____）、缺陷派发等流程。","options":[{"key":"A","text":"应急处置"},{"key":"B","text":"新设备投运"},{"key":"C","text":"检修计划"},{"key":"D","text":"运行巡视"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":96},{"type":"single","section":"（六）值班纪律","question":"调度自动化运行值班员应针对主备调软硬件、核心进程、核心应用、核心数据、厂站状态等开展（____）不间断运行监视。","options":[{"key":"A","text":"5×8小时"},{"key":"B","text":"7×24小时"},{"key":"C","text":"7×8小时"},{"key":"D","text":"7×12小时"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":97},{"type":"single","section":"（六）值班纪律","question":"调度自动化运行值班员应按照（____）要求，及时跟进各类缺陷处置情况。","options":[{"key":"A","text":"操作手册"},{"key":"B","text":"检修计划"},{"key":"C","text":"缺陷定级"},{"key":"D","text":"应急预案"}],"answer":"C","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":98},{"type":"single","section":"（六）值班纪律","question":"运行维护和值班人员应严格执行相关的运行管理制度，在处理自动化系统故障、（____），不宜进行运行值班人员交接班。","options":[{"key":"A","text":"在办理开工时"},{"key":"B","text":"在办理完工时"},{"key":"C","text":"在运行巡视时"},{"key":"D","text":"在进行重要测试或操作时"}],"answer":"D","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":99},{"type":"single","section":"（六）值班纪律","question":"主站在进行系统运行维护时，如可能影响上级调度自动化信息，需获得上级（____）准许后方可进行。","options":[{"key":"A","text":"自动化值班人员"},{"key":"B","text":"相关自动化专责"},{"key":"C","text":"自动化化处长"},{"key":"D","text":"自动化运维人员"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":100},{"type":"single","section":"（六）值班纪律","question":"子站设备的计划检修和临时检修由设备运行维护单位至少在3个工作日前提出申请，报对其有调度管辖权的调度机构（____）批准后方可实施。","options":[{"key":"A","text":"自动化值班人员"},{"key":"B","text":"相关自动化专责"},{"key":"C","text":"自动化化处长"},{"key":"D","text":"自动化管理部门"}],"answer":"D","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":101},{"type":"single","section":"（七）现货系统","question":"值班员在现货市场监控上，首先需要关注的整体系统状态是（____）。","options":[{"key":"A","text":"市场出清价格趋势"},{"key":"B","text":"服务器CPU/内存/磁盘等核心硬件指标"},{"key":"C","text":"当前系统时钟是否准确"},{"key":"D","text":"所有关键进程和服务的运行状态"}],"answer":"D","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":102},{"type":"single","section":"（七）现货系统","question":"未及时发现技术支持系统与调度控制系统（EMS）之间计划下发的接口中断，会导致（____）。","options":[{"key":"A","text":"无法接收市场主体申报"},{"key":"B","text":"市场出清结果无法下发给调度中心执行"},{"key":"C","text":"无法进行结算计算"},{"key":"D","text":"市场信息无法对外发布"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":103},{"type":"single","section":"（七）现货系统","question":"值班员进行电力现货市场技术支持系统日常巡视时，检查现货系统日志的主要目的是（____）。","options":[{"key":"A","text":"预测未来的市场价格"},{"key":"B","text":"发现潜在的错误、警告和安全隐患"},{"key":"C","text":"删除过期日志释放空间"},{"key":"D","text":"修改应用程序代码"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":104},{"type":"single","section":"（七）现货系统","question":"电力现货市场出清模块的进程异常退出，值班员在监控后异议时间，首先应（____）。","options":[{"key":"A","text":"手动启动该进程"},{"key":"B","text":"重启整个操作系统"},{"key":"C","text":"联系相关负责人"},{"key":"D","text":"关闭市场申报"}],"answer":"C","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":105},{"type":"single","section":"（七）现货系统","question":"电力现货市场监控画面显示，市场出清计算已超时未返回结果，值班员首先应（____）。","options":[{"key":"A","text":"继续等待，不要打扰"},{"key":"B","text":"立即联系相关负责人，并检查出清服务进程状态和系统资源，并查看相关错误日志"},{"key":"C","text":"立即手动发布一个模拟的出清结果"},{"key":"D","text":"宣布市场关闭"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":106},{"type":"single","section":"（七）现货系统","question":"电力现货技术支持系统值班员的核心职责是（____）。","options":[{"key":"A","text":"预测市场价格走势"},{"key":"B","text":"保障技术支持系统安全、稳定、可靠运行，并及时正确处理各项异常"},{"key":"C","text":"代替市场主体进行交易申报"},{"key":"D","text":"制定和修改市场规则"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":107},{"type":"single","section":"（七）现货系统","question":"电力现货市场系统的性能监控中，发现数据库响应缓慢，首先应检查（____）。","options":[{"key":"A","text":"市场出清算法的逻辑"},{"key":"B","text":"磁盘空间、数据库锁、慢查询语句等"},{"key":"C","text":"前端Web服务器的配置"},{"key":"D","text":"市场申报数据量"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":108},{"type":"single","section":"（七）现货系统","question":"在电力现货市场系统监控体系中，“冗余”配置（如双机热备、冗余网络）的主要目的是（____）。","options":[{"key":"A","text":"使系统运行速度翻倍"},{"key":"B","text":"提高系统的容错能力和可用性"},{"key":"C","text":"降低系统建设成本"},{"key":"D","text":"简化系统操作难度"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":109},{"type":"single","section":"（七）现货系统","question":"现货市场系统监控界面上显示的“关键断面潮流越限”告警，最可能由（____）功能模块产生。","options":[{"key":"A","text":"市场出清"},{"key":"B","text":"安全校核"},{"key":"C","text":"结算管理"},{"key":"D","text":"信息发布"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":110},{"type":"single","section":"（七）现货系统","question":"确保现货市场技术支持系统7×24小时不间断运行，最终是为了保障电力现货市场的（____）。","options":[{"key":"A","text":"界面美观性"},{"key":"B","text":"公平、公正、公开和高效运作"},{"key":"C","text":"使用最先进的算法"},{"key":"D","text":"完全自动化，无需人工干预"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":111},{"type":"single","section":"（七）现货系统","question":"现货市场技术支持系统与“新一代电力交易平台”申报模块接口中断，会直接影响（____）。","options":[{"key":"A","text":"市场出清计算"},{"key":"B","text":"现货与中长期合同的衔接与偏差处理"},{"key":"C","text":"电网安全校核"},{"key":"D","text":"机组爬坡速率计算"}],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":112},{"type":"single","section":"（七）现货系统","question":"如果监视到现货市场出清模块本身发生故障，无法计算，会导致（____）。","options":[{"key":"A","text":"电能计量数据丢失"},{"key":"B","text":"无法产生日前或实时市场的出清结果和价格"},{"key":"C","text":"EMS系统无法监控电网"},{"key":"D","text":"TMR系统停止工作"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":113},{"type":"single","section":"（七）现货系统","question":"如果监视到现货市场系统的“计划下发”功能失效，即使出清计算完成，也会导致（____）。","options":[{"key":"A","text":"结算金额错误"},{"key":"B","text":"优化后的发电计划无法成为调度指令"},{"key":"C","text":"市场主体无法查询结果"},{"key":"D","text":"历史数据被清空"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":114},{"type":"single","section":"（七）现货系统","question":"如果监视到现货市场支撑系统运行的关系型数据库性能急剧下降或崩溃，对（____）业务影响最大。","options":[{"key":"A","text":"实时数据采集"},{"key":"B","text":"交易申报、出清计算、界面查询等事务处理"},{"key":"C","text":"网络通信"},{"key":"D","text":"界面图形渲染"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":115},{"type":"single","section":"（七）现货系统","question":"如果监视到现货市场系统的“安全校核”功能失效，市场出清结果可能（____）。","options":[{"key":"A","text":"无法计算"},{"key":"B","text":"违反电网安全约束，引发设备过载风险"},{"key":"C","text":"无法发布"},{"key":"D","text":"结算金额错误"}],"answer":"B","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":116},{"type":"multiple","section":"（一）运行监视","question":"主备调系统一致性监视包括（____）。","options":[{"key":"A","text":"模型一致性"},{"key":"B","text":"图形一致性"},{"key":"C","text":"人工操作信息一致性"},{"key":"D","text":"关键数据一致性"}],"answer":"ABCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":117},{"type":"multiple","section":"（一）运行监视","question":"国家电网调〔2025〕557号文中对系统运行监视有（____）要求。","options":[{"key":"A","text":"调度自动化主站的软、硬件及数据网的各类告警信息，应统一接入调度自动化一体化监视系统。"},{"key":"B","text":"运行监视工作应保证 7×24小时连续不间断，告警信息的处置应规范且有记录。"},{"key":"C","text":"定期对调度自动化系统硬件、软件、自动化机房环境进行巡视检查。"}],"answer":"ABC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":118},{"type":"multiple","section":"（一）运行监视","question":"调度数据网设备的值班运行监视要求包括（____）。","options":[{"key":"A","text":"对调度数据网设备和链路状态进行检查和巡视"},{"key":"B","text":"检查并确认系统告警信息"},{"key":"C","text":"设备和链路发生异常、紧急及重要告警时，及时通知相关专责和单位处理"},{"key":"D","text":"按要求定期提交调度数据网网管系统运行及告警分析汇总报告"}],"answer":"ABC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":119},{"type":"multiple","section":"（一）运行监视","question":"下列选项哪些是SCADA应用进程（____）。","options":[{"key":"A","text":"sca_topo"},{"key":"B","text":"sca_cal"},{"key":"C","text":"hissam"},{"key":"D","text":"sca_plan"}],"answer":"ABCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":120},{"type":"multiple","section":"（一）运行监视","question":"设备类表包括（____）。","options":[{"key":"A","text":"间隔表"},{"key":"B","text":"其他遥信表"},{"key":"C","text":"负荷表"},{"key":"D","text":"交流线段端点表"}],"answer":"ABCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":121},{"type":"multiple","section":"（二）异常处置","question":"根据综合故障原因、严重程度和影响范围等因素，将缺陷分为（____）、（____）、（____）三个等级。","options":[{"key":"A","text":"紧急"},{"key":"B","text":"重要"},{"key":"C","text":"重大"},{"key":"D","text":"一般"}],"answer":"ACD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":122},{"type":"multiple","section":"（二）异常处置","question":"缺陷消除后，应向相关调度机构书面提交故障原因分析报告，如实汇报（____）、（____）、（____）、（____）","options":[{"key":"A","text":"故障（异常）现象"},{"key":"B","text":"原因"},{"key":"C","text":"处理过程"},{"key":"D","text":"处理结果和预防措施"}],"answer":"ABCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":123},{"type":"multiple","section":"（二）异常处置","question":"各级调度应编制调度自动化系统故障应急预案并定期修编。预案应包括机房动环、自动化设备、调度数据网、应用功能、主备切换等内容，明确（____）、（____）、（____）等要求","options":[{"key":"A","text":"应急响应"},{"key":"B","text":"信息报送"},{"key":"C","text":"应急处置"},{"key":"D","text":"归档闭环"}],"answer":"ABC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":124},{"type":"multiple","section":"（二）异常处置","question":"主备调自动化系统切换前应检查（____）。","options":[{"key":"A","text":"主备调模型是否一致"},{"key":"B","text":"主备调操作记录是否一致"},{"key":"C","text":"实时数据是否一致"},{"key":"D","text":"磁盘剩余空间"}],"answer":"ABC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":125},{"type":"multiple","section":"（二）异常处置","question":"主调机房温度持续异常时，值班员可采取的应对措施包括（____）。","options":[{"key":"A","text":"启用备用空调"},{"key":"B","text":"关闭非核心应用负载"},{"key":"C","text":"准备启用备调自动化系统"},{"key":"D","text":"打开机柜门辅以风扇散热"}],"answer":"ABCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":126},{"type":"multiple","section":"（二）异常处置","question":"主站系统无法将某发电厂投入AGC控制时的排查要点包括（____）。","options":[{"key":"A","text":"厂站AGC远方/就地控制信号"},{"key":"B","text":"主站AGC功能是否为RUN"},{"key":"C","text":"纵向加密隧道通断状态"},{"key":"D","text":"该厂站上送发电机有功质量码"}],"answer":"ABD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":127},{"type":"multiple","section":"（二）异常处置","question":"主站系统某厂站104实时数据中断，主站端排查方法包括（____）。","options":[{"key":"A","text":"厂站数据网交换机和路由器IP是否能PING通"},{"key":"B","text":"厂站远动装置IP是否能PING通"},{"key":"C","text":"telnet厂站远动装置2404端口是否正常"},{"key":"D","text":"检查纵向加密装置策略是否正常"}],"answer":"ABCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":128},{"type":"multiple","section":"（二）异常处置","question":"主站系统无法将某发电厂投入AVC控制时的排查要点包括（____）。","options":[{"key":"A","text":"厂站AVC远方/就地控制信号"},{"key":"B","text":"厂站AVC子站投入/退出信号"},{"key":"C","text":"发电机AVC投入/退出信号"},{"key":"D","text":"该厂站上送发电机有功质量码"}],"answer":"ABC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":129},{"type":"multiple","section":"（二）异常处置","question":"主站系统某一厂站数据全部不刷新时，应临时采取以下措施：（____）。","options":[{"key":"A","text":"线路对端代"},{"key":"B","text":"主变状态估计代"},{"key":"C","text":"母线电压状态估计代"},{"key":"D","text":"告警抑制"}],"answer":"ABC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":130},{"type":"multiple","section":"（三）系统操作","question":"对端代包括（____）和（____）。","options":[{"key":"A","text":"自动对端代"},{"key":"B","text":"手动对端代"},{"key":"C","text":"挂牌对端代"},{"key":"D","text":"旁路代"}],"answer":"AB","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":131},{"type":"multiple","section":"（三）系统操作","question":"哪些操作可以屏蔽某个开关的告警。","options":[{"key":"A","text":"挂牌"},{"key":"B","text":"告警抑制"},{"key":"C","text":"遥信封锁"},{"key":"D","text":"遥控闭锁"}],"answer":"ABC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":132},{"type":"multiple","section":"（三）系统操作","question":"发生（____）、（____）、（____）等情况时，需要重新进行节点入库操作。","options":[{"key":"A","text":"一次设备增删"},{"key":"B","text":"设备连接关系变更"},{"key":"C","text":"一次设备电压等级属性修改"},{"key":"D","text":"手动对端代"}],"answer":"ABC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":133},{"type":"multiple","section":"（三）系统操作","question":"检修票负责人申请开工时，自动化主站值班员应与检修负责人逐一核对（____）、（____）、（____）、（____）后，方可许可开工。","options":[{"key":"A","text":"检修票工作时间"},{"key":"B","text":"工作内容"},{"key":"C","text":"影响范围"},{"key":"D","text":"相关的安全措施已执行"}],"answer":"ABCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":134},{"type":"multiple","section":"（三）系统操作","question":"UPS电源倒换工作前，应核实（____）、（____）、（____）。","options":[{"key":"A","text":"UPS间温湿度正常"},{"key":"B","text":"电源负载正常"},{"key":"C","text":"当前重要业务主用节点的多路电源接入正常"},{"key":"D","text":"电源模块型号匹配且运行正常"}],"answer":"BCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":135},{"type":"multiple","section":"（三）系统操作","question":"调管范围内凡参与AGC、AVC调整的发电机组，在（____）、（____）、（____）情况下，应与自动化进行系统联合测试。","options":[{"key":"A","text":"新机组投产前"},{"key":"B","text":"机组大修后"},{"key":"C","text":"监控系统改造后"},{"key":"D","text":"关口异动后"}],"answer":"ABC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":136},{"type":"multiple","section":"（三）系统操作","question":"值班时发现某条线路的有功量测数据不正确，应开展（____）工作。","options":[{"key":"A","text":"使用对端代等手段，解决数据错误问题。"},{"key":"B","text":"检查是否由主站合理上下限设置错误造成。"},{"key":"C","text":"查看链路报文，通知数据上送方开展检查。"},{"key":"D","text":"配合现场开展数据错误处置并取消主站数据对端代等措施"}],"answer":"ABCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":137},{"type":"multiple","section":"（三）系统操作","question":"联络线停电检修期间，值班员应开展的操作有（____）。","options":[{"key":"A","text":"在一次接线图上进行数据封锁。"},{"key":"B","text":"在本站将线路有无功进行对端代。"},{"key":"C","text":"通知对侧调度机构自动化值班。"},{"key":"D","text":"通知当班调度。"}],"answer":"AC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":138},{"type":"multiple","section":"（三）系统操作","question":"自动化值班需要依据（____）检修工作编写值班操作票。","options":[{"key":"A","text":"二次检修票"},{"key":"B","text":"日前停电计划检修票"},{"key":"C","text":"通信计划检修申请票"},{"key":"D","text":"自动化机房工作任务单"}],"answer":"AB","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":139},{"type":"multiple","section":"（四）检修工作","question":"自动化系统和设备的检修分为（____）、（____）、（____）。","options":[{"key":"A","text":"计划检修"},{"key":"B","text":"临时检修"},{"key":"C","text":"故障抢修"},{"key":"D","text":"年度检修"}],"answer":"ABC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":140},{"type":"multiple","section":"（四）检修工作","question":"故障抢修应立即向国调及相关调度自动化专业汇报（____）、（____）、（____），经许可后方可开展。","options":[{"key":"A","text":"具体情况"},{"key":"B","text":"工作负责人"},{"key":"C","text":"抢修方案"},{"key":"D","text":"可能产生的影响"}],"answer":"ACD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":141},{"type":"multiple","section":"（四）检修工作","question":"主站检修，应写明采取的（____）、（____）、（____）等相关安全措施。","options":[{"key":"A","text":"主用节点切换"},{"key":"B","text":"数据封锁"},{"key":"C","text":"程序及配置备份"},{"key":"D","text":"业务冗余"}],"answer":"ACD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":142},{"type":"multiple","section":"（四）检修工作","question":"完成工作验收后，调度自动化主站值班员与检修负责人核实（____）、（____）、（____）、（____）后，方可许可竣工。","options":[{"key":"A","text":"工作完成情况"},{"key":"B","text":"受影响的设备、系统、数据已恢复正常"},{"key":"C","text":"检修期间产生的告警已消除"},{"key":"D","text":"检修相关的安全措施已解除"}],"answer":"ABCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":143},{"type":"multiple","section":"（四）检修工作","question":"厂站一次设备退出运行或处于备用、检修状态时，未经相关调度机构许可同意，厂站自动化设备均不得（____）、（____）、（____）、（____）等工作。","options":[{"key":"A","text":"停电"},{"key":"B","text":"退出运行"},{"key":"C","text":"进行检修"},{"key":"D","text":"调整参数"}],"answer":"ABCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":144},{"type":"multiple","section":"（四）检修工作","question":"在填报检修票的“安全措施”时，下列哪些做法是符合规范要求的？","options":[{"key":"A","text":"简单地写明“已做好全部安全措施，确保万无一失”"},{"key":"B","text":"按操作先后顺序分条填写，格式为“检修操作阶段+具体安全措施”"},{"key":"C","text":"明确标注需要进行数据封锁的具体测点信号"},{"key":"D","text":"对于重大工作，将编制好的应急处置预案作为附件上传"}],"answer":"BCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":145},{"type":"multiple","section":"（四）检修工作","question":"传动票内容涵盖传动票号、（____）、（____）、描述、日期、主站传动人、站端传动人、合位传动时间、分位传动时间、站端传动人联系电话、单位等信息。","options":[{"key":"A","text":"传动厂站"},{"key":"B","text":"遥信、遥测数据点号"},{"key":"C","text":"对点信息"},{"key":"D","text":"传动对象"}],"answer":"AB","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":146},{"type":"multiple","section":"（四）检修工作","question":"根据规定，在提报月度计划时，哪些复杂的检修工作必须随计划提报相应的附件？","options":[{"key":"A","text":"控制类功能升级、系统新建改造"},{"key":"B","text":"影响主站系统运行可靠性的工作"},{"key":"C","text":"新设备安装、软件版本重大升级"},{"key":"D","text":"常规设备巡视、数据核对"}],"answer":"ABC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":147},{"type":"multiple","section":"（四）检修工作","question":"在填写检修申请单的“影响范围”时，必须明确说明的内容有哪些？","options":[{"key":"A","text":"系统的部署方式（如主备、集群等）"},{"key":"B","text":"通道的配置方式（如单链路、双链路等）"},{"key":"C","text":"对业务、通道和数据的具体影响和预计持续时间"},{"key":"D","text":"可能的风险"}],"answer":"ABC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":148},{"type":"multiple","section":"（四）检修工作","question":"对于有冗余配置的系统（如主备、双机），所有修改、升级等操作必须遵循哪些原则？","options":[{"key":"A","text":"必须首先在备用或非主用节点进行"},{"key":"B","text":"必须在主用节点在线时进行，以确保业务不中断"},{"key":"C","text":"备用节点操作并确认业务正常后，再开展其他节点工作"},{"key":"D","text":"操作前必须完成对当前环境的完整备份"}],"answer":"ACD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":149},{"type":"multiple","section":"（四）检修工作","question":"现场检修工作负责人在申请开工和确认竣工时，需要履行的职责包括哪些？","options":[{"key":"A","text":"向所属调度及受影响的调度机构自动化值班人员申请开工"},{"key":"B","text":"在检修工作完成后，向相关调度机构自动化值班人员汇报执行情况"},{"key":"C","text":"与值班人员共同核对受影响的系统、设备、数据已恢复正常"},{"key":"D","text":"确认检修期间产生的告警已消除，相关安全措施已解除"}],"answer":"ABCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":150},{"type":"multiple","section":"（五）基础知识","question":"事故数据的收集与记录是SCADA重要功能之一，它分为（____）部分。","options":[{"key":"A","text":"事故追忆"},{"key":"B","text":"遥测越限记录"},{"key":"C","text":"事件顺序记录"},{"key":"D","text":"遥信变位记录"}],"answer":"AC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":151},{"type":"multiple","section":"（五）基础知识","question":"根据DLT 5003-2005《电力系统调度自动化设计技术规程》规定,遥测传送时间合格的是（____）。","options":[{"key":"A","text":"2s"},{"key":"B","text":"3s"},{"key":"C","text":"4s"},{"key":"D","text":"5s"}],"answer":"ABC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":152},{"type":"multiple","section":"（五）基础知识","question":"UPS电源之间并机的条件应满足（____）要求.","options":[{"key":"A","text":"波形失真相同"},{"key":"B","text":"同幅"},{"key":"C","text":"同相"},{"key":"D","text":"同频"}],"answer":"BCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":153},{"type":"multiple","section":"（五）基础知识","question":"电源系统巡检中，属于蓄电池重点检查项目的有（____）。","options":[{"key":"A","text":"电池外壳是否有鼓包、漏液"},{"key":"B","text":"电池极柱是否氧化、腐蚀"},{"key":"C","text":"电池组连接线缆是否紧固"},{"key":"D","text":"电池品牌与生产厂家"}],"answer":"ABC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":154},{"type":"multiple","section":"（五）基础知识","question":"UPS电源巡检中，需记录的关键运行数据有（____）。","options":[{"key":"A","text":"输入电压/电流"},{"key":"B","text":"输出电压/频率"},{"key":"C","text":"电池组剩余容量"},{"key":"D","text":"设备运行时长"}],"answer":"ABCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":155},{"type":"multiple","section":"（五）基础知识","question":"直流电源系统巡检时，需关注的告警信息包括（____）。","options":[{"key":"A","text":"过压告警"},{"key":"B","text":"欠压告警"},{"key":"C","text":"过流告警"},{"key":"D","text":"过温告警"}],"answer":"ABCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":156},{"type":"multiple","section":"（五）基础知识","question":"电源系统巡检中，属于环境安全检查范畴的有（____）。","options":[{"key":"A","text":"机房消防器材是否完好"},{"key":"B","text":"电源设备周围是否堆放杂物"},{"key":"C","text":"机房通风散热是否正常"},{"key":"D","text":"设备操作手册是否齐全"}],"answer":"ABC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":157},{"type":"multiple","section":"（五）基础知识","question":"（____）是智能电网调度控制系统平台启动命令sys_ctl的启动参数。","options":[{"key":"A","text":"fast"},{"key":"B","text":"down"},{"key":"C","text":"sync"},{"key":"D","text":"download"}],"answer":"ABC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":158},{"type":"multiple","section":"（五）基础知识","question":"哪些命令可查看文件内容（____）。","options":[{"key":"A","text":"cat"},{"key":"B","text":"more"},{"key":"C","text":"tail -f"},{"key":"D","text":"chmod"}],"answer":"ABC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":159},{"type":"multiple","section":"（五）基础知识","question":"安全重启系统的命令是（____）。","options":[{"key":"A","text":"reboot"},{"key":"B","text":"shutdown -r now"},{"key":"C","text":"rm -rf /$"},{"key":"D","text":"init 0$"}],"answer":"AB","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":160},{"type":"multiple","section":"（五）基础知识","question":"关于麒麟和凝思操作系统 mv 命令的功能，以下描述正确的是（____）。","options":[{"key":"A","text":"可移动文件至新目录"},{"key":"B","text":"可重命名文件或目录"},{"key":"C","text":"移动目录时必须添加 -r 参数"},{"key":"D","text":"默认覆盖目标文件时不提示确认"}],"answer":"ABD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":161},{"type":"multiple","section":"（五）基础知识","question":"应用访问数据库需要确认那些要素配置","options":[{"key":"A","text":"数据库IP"},{"key":"B","text":"数据库服务端口"},{"key":"C","text":"用户和密码"},{"key":"D","text":"库名/服务名"}],"answer":"ABCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":162},{"type":"multiple","section":"（五）基础知识","question":"数据库服务器负载IO，突然激增。此时应该采取什么措施","options":[{"key":"A","text":"检测硬件状态"},{"key":"B","text":"向上汇报专责"},{"key":"C","text":"联系数据库运维人员"},{"key":"D","text":"采取预定紧急措施"}],"answer":"ABCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":163},{"type":"multiple","section":"（五）基础知识","question":"PAS应用中，网络建模的主要工作是（____）。","options":[{"key":"A","text":"生成电网的拓扑结构"},{"key":"B","text":"转换和验证"},{"key":"C","text":"去除不良数据"},{"key":"D","text":"录入设备的电气参数"}],"answer":"AD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":164},{"type":"multiple","section":"（五）基础知识","question":"智能调度控制系统中，PAS模型验证正确性检查主要包括（ ）。","options":[{"key":"A","text":"线路变压器设备必须有准确的参数输入模型库"},{"key":"B","text":"各设备连接关系必须正确"},{"key":"C","text":"变压器绕组选择分接头类型必须准确"},{"key":"D","text":"容抗器类型与额定容量必须对应"}],"answer":"ABCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":165},{"type":"multiple","section":"（五）基础知识","question":"调度主站AGC需要新增一个电厂两台机组进行控制时需要在实时库以下表（____）新增记录。","options":[{"key":"A","text":"AGC电厂表"},{"key":"B","text":"AGC电厂控制器表"},{"key":"C","text":"AGC机组表"},{"key":"D","text":"下行设点信息表"}],"answer":"ABCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":166},{"type":"multiple","section":"（五）基础知识","question":"AGC区域运行状态变成STOP可能是以下原因（____）。","options":[{"key":"A","text":"频率异常"},{"key":"B","text":"联络线功率异常"},{"key":"C","text":"联络线计划异常"},{"key":"D","text":"机组退出AGC"}],"answer":"ABC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":167},{"type":"multiple","section":"（五）基础知识","question":"WAMS应具备并网机组涉网参数在线监测功能，实现机组（ ）和（ ）在线监测。","options":[{"key":"A","text":"自动电压控制"},{"key":"B","text":"一次调频性能"},{"key":"C","text":"自动发电控制"},{"key":"D","text":"励磁系统性能"}],"answer":"BD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":168},{"type":"multiple","section":"（五）基础知识","question":"WAMS系统与传统SCADA系统的区别是（ ）。","options":[{"key":"A","text":"监测范围不同"},{"key":"B","text":"对动态过程的监测不同"},{"key":"C","text":"对数据共享的要求不同"},{"key":"D","text":"应用范围不同"}],"answer":"ABCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":169},{"type":"multiple","section":"（五）基础知识","question":"以下对电力调度数据网服务质量（QoS）的要求包括（____）。","options":[{"key":"A","text":"应具备为所承载业务提供QoS保障的能力"},{"key":"B","text":"应采用基于Diff-Serv的QoS保障机制"},{"key":"C","text":"应采用基于Int-Serv的QoS保障机制"},{"key":"D","text":"控制区业务的保障优先级应高于非控制区业务的保障优先级。"}],"answer":"ABD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":170},{"type":"multiple","section":"（五）基础知识","question":"自动化运行管理部门应及时发现、定位、解决电力调度数据网络故障，并将故障的（____）等情况上报上级调度机构，如不能及时排除故障，应立即向上级调度机构汇报，由其协调解决。","options":[{"key":"A","text":"产生原因"},{"key":"B","text":"影响范围"},{"key":"C","text":"处理过程"},{"key":"D","text":"结果"}],"answer":"ABCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":171},{"type":"multiple","section":"（五）基础知识","question":"主站下发遥控选择命令，但返校提示有错，其可能的原因有（ )。","options":[{"key":"A","text":"执行超时"},{"key":"B","text":"对象遥测不对"},{"key":"C","text":"对象遥信不对"},{"key":"D","text":"对象就地控制"}],"answer":"CD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":172},{"type":"multiple","section":"（五）基础知识","question":"麒麟和凝思操作系统中，文件的权限分为（____）。","options":[{"key":"A","text":"可读"},{"key":"B","text":"可写"},{"key":"C","text":"可删除"},{"key":"D","text":"可执行"}],"answer":"ABD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":173},{"type":"multiple","section":"（五）基础知识","question":"麒麟和凝思操作系统中，以下哪些命令可以用于查找文件（____）。","options":[{"key":"A","text":"find"},{"key":"B","text":"grep"},{"key":"C","text":"locate"},{"key":"D","text":"search"}],"answer":"AC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":174},{"type":"multiple","section":"（五）基础知识","question":"在排查磁盘空间问题时，以下是合理的排查步骤的有（____）。","options":[{"key":"A","text":"使用df -h定位是哪个文件系统空间不足"},{"key":"B","text":"如果df -h正常，使用df -i检查是否是inode耗尽"},{"key":"C","text":"定位到具体文件系统后，使用du -sh *在该文件系统的挂载点下查找大文件或目录"},{"key":"D","text":"立即重启服务器，以释放被占用的临时空间"}],"answer":"ABC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":175},{"type":"multiple","section":"（五）基础知识","question":"麒麟和凝思操作系统中，存放系统重要文件的目录有（____）。","options":[{"key":"A","text":"/etc"},{"key":"B","text":"/bin"},{"key":"C","text":"/home"},{"key":"D","text":"/var"}],"answer":"ABCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":176},{"type":"multiple","section":"（六）值班纪律","question":"调度自动化运行值班员应按照标准规范要求开展（____）、（____）、（____）、（____）、调试配合、运行分析等工作。","options":[{"key":"A","text":"值班监视"},{"key":"B","text":"缺陷管理"},{"key":"C","text":"告警处置"},{"key":"D","text":"检修管理"}],"answer":"ABCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":177},{"type":"multiple","section":"（六）值班纪律","question":"调度自动化运行值班员应按照自动化检修票制度，管控（____）、（____）、（____）等系统设备状态变化的重要工作环节。","options":[{"key":"A","text":"开工"},{"key":"B","text":"竣工"},{"key":"C","text":"延期"},{"key":"D","text":"投运"}],"answer":"ABC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":178},{"type":"multiple","section":"（六）值班纪律","question":"对于调度自动化系统运行发生的异常和故障，调度自动化运行值班员应根据应急处置预案，启动（____）、（____）处置流程，并进行（____）和（____）。","options":[{"key":"A","text":"缺陷"},{"key":"B","text":"异常"},{"key":"C","text":"事件记录"},{"key":"D","text":"信息报送"}],"answer":"ABCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":179},{"type":"multiple","section":"（六）值班纪律","question":"调度自动化运行值班员应定期对调度自动化系统（____）、（____）、（____）进行巡视检查。","options":[{"key":"A","text":"硬件"},{"key":"B","text":"软件"},{"key":"C","text":"数据"},{"key":"D","text":"自动化机房环境"}],"answer":"ABD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":180},{"type":"multiple","section":"（六）值班纪律","question":"调度自动化运行值班员在检修工作竣工前，需与现场核对（____）及（____）正确后，方可办理竣工手续。","options":[{"key":"A","text":"系统"},{"key":"B","text":"信号"},{"key":"C","text":"措施"},{"key":"D","text":"告警"}],"answer":"AB","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":181},{"type":"multiple","section":"（六）值班纪律","question":"调度自动化运行值班员严禁擅自更改（____）、（____）、（____）、（____）。","options":[{"key":"A","text":"应用程序"},{"key":"B","text":"参数设置"},{"key":"C","text":"运行数据"},{"key":"D","text":"硬件配置"}],"answer":"ABCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":182},{"type":"multiple","section":"（七）现货系统","question":"监控现货市场技术支持系统与相关系统间接口的可靠性，对于保障电力现货市场的（____）至关重要。","options":[{"key":"A","text":"连续性"},{"key":"B","text":"稳定性"},{"key":"C","text":"可靠性"},{"key":"D","text":"高效性"}],"answer":"ABCD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":183},{"type":"multiple","section":"（七）现货系统","question":"现货市场实时监控数据展示服务中断，对值班员的影响是（____）。","options":[{"key":"A","text":"无法实时掌握系统关键运行指标"},{"key":"B","text":"无法及时发现系统异常和告警"},{"key":"C","text":"影响对市场运行状态的判断"},{"key":"D","text":"无法进行人工干预操作"}],"answer":"ABC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":184},{"type":"multiple","section":"（七）现货系统","question":"现货市场当监控到系统与外部数据交互的接口机/前置机故障，可能引起（____）。","options":[{"key":"A","text":"技术支持系统与EMS、TMR等系统数据隔离"},{"key":"B","text":"市场运营流程中断"},{"key":"C","text":"系统内部计算逻辑错误"},{"key":"D","text":"市场信息内外发布不同步"}],"answer":"ABD","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":185},{"type":"multiple","section":"（七）现货系统","question":"当监控到电力现货市场技术支持系统与能量管理系统（EMS）之间的网络中断，可能导致（____）。","options":[{"key":"A","text":"市场出清结果无法下发给调度中心执行"},{"key":"B","text":"市场出清计算缺乏最新的电网实时运行状态数据"},{"key":"C","text":"安全校核功能无法正常进行"},{"key":"D","text":"电能量计量数据无法采集"}],"answer":"ABC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":186},{"type":"multiple","section":"（七）现货系统","question":"现货市场当监控到数据备份任务持续失败，会产生的风险是（____）。","options":[{"key":"A","text":"在发生数据灾难时无法有效恢复"},{"key":"B","text":"业务连续性面临严重威胁"},{"key":"C","text":"可能造成永久性数据丢失"},{"key":"D","text":"影响系统实时性能"}],"answer":"ABC","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":187},{"type":"multiple","section":"（七）现货系统","question":"检查现货市场技术支持系统运行监视值班情况时，要求纳入7×24小时监视的系统包括（____）。","options":[{"key":"A","text":"主现货市场技术支持系统"},{"key":"B","text":"备现货市场技术支持系统"},{"key":"C","text":"模拟测试系统"},{"key":"D","text":"开发环境系统"}],"answer":"AB","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":188},{"type":"judge","section":"（一）运行监视","question":"值班员监视发现系统遥信处理异常，应首先检查sca_analog进程。","options":[],"answer":"B","explanation":"sca_analog为遥测处理程序,sca_point为遥信处理程序。","sourceAnswerMissing":false,"answerNote":"","id":189},{"type":"judge","section":"（一）运行监视","question":"sca_plan进程是计划值导入程序。","options":[],"answer":"B","explanation":"计划值导入程序是sca_plan_load。","sourceAnswerMissing":false,"answerNote":"","id":190},{"type":"judge","section":"（一）运行监视","question":"国家电网调〔2025〕557号文中要求自动化机房巡视内容包括门禁等设施的运行状态及温度、湿度等情况","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":191},{"type":"judge","section":"（一）运行监视","question":"在网管系统上看到所有路由器中断，表示所有业务也中断。","options":[],"answer":"B","explanation":"网管系统上看到所有路由器中断，可能为网管采集服务的故障或系统本身的重启导致路由器脱管，实际业务是否中断还需结合业务通道告警等进行综合研判。","sourceAnswerMissing":true,"answerNote":"原文未标注答案；依据紧随其后的说明推定为 B（错误）。","id":192},{"type":"judge","section":"（一）运行监视","question":"某条数据网链路扩容，只要有备用链路不影响业务，值班员就无需刻意加强业务监视。","options":[],"answer":"B","explanation":"按照相关管理要求，值班员需要在检修期间加强业务监视，防止检修误操作对业务造成影响时无法及时发现。","sourceAnswerMissing":false,"answerNote":"","id":193},{"type":"judge","section":"（一）运行监视","question":"机房精密空调管理职责在后勤部门，自动化值班无需每值对其进行巡视。","options":[],"answer":"B","explanation":"虽然管理职责在后勤，但按照值班管理要求，仍需要开展巡视便于及时发现异常。","sourceAnswerMissing":false,"answerNote":"","id":194},{"type":"judge","section":"（一）运行监视","question":"值班员发现机房明火应立即通知公司消防值班人员。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":195},{"type":"judge","section":"（一）运行监视","question":"当发现电能量计量系统进程缺失时，需重新启动进程，需要前置机采集界面中进行追补测试。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":196},{"type":"judge","section":"（一）运行监视","question":"调度自动化系统主备机切换时，值班员应加强监视，发现遥控误动等情况应通知工作负责人，但个别数据丢失可不通知工作负责人。","options":[],"answer":"B","explanation":"主备机切换不应丢失数据，数据丢失也需通知工作负责人","sourceAnswerMissing":false,"answerNote":"","id":197},{"type":"judge","section":"（一）运行监视","question":"告警直传内容为厂站监控系统上送的字符串格式的本地告警信息，值班员发现上送错误后应直接通知站端处理。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":198},{"type":"judge","section":"（二）异常处置","question":"前置通信中断时，应立即重启前置机服务器以快速恢复数据。","options":[],"answer":"B","explanation":"应先检查网络情况及端口情况","sourceAnswerMissing":false,"answerNote":"","id":199},{"type":"judge","section":"（二）异常处置","question":"历史数据库磁盘空间不足5%，可临时删除半年前的SOE事件记录释放空间。","options":[],"answer":"B","explanation":"删除半年前的SOE事件记录不会释放空间","sourceAnswerMissing":false,"answerNote":"","id":200},{"type":"judge","section":"（二）异常处置","question":"调度工作站人机界面卡死时，应立即断电重启人机工作站。","options":[],"answer":"B","explanation":"应重启人机界面相关进程，不应重启工作站","sourceAnswerMissing":false,"answerNote":"","id":201},{"type":"judge","section":"（二）异常处置","question":"机房精密空调故障，温度异常飙升，应优先关闭非核心应用设备。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":202},{"type":"judge","section":"（二）异常处置","question":"厂站全数据中断时，可临时启用公网VPN通道作为应急通信手段。","options":[],"answer":"B","explanation":"公网VPN存在安全风险、无法满足应急通信的可靠性要求","sourceAnswerMissing":false,"answerNote":"","id":203},{"type":"judge","section":"（二）异常处置","question":"厂站远动装置失电会导致主站系统中该厂站相应的前置通道状态显示\"中断\"。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":204},{"type":"judge","section":"（二）异常处置","question":"发现内部人员违规操作，应第一时间清除操作日志。","options":[],"answer":"B","explanation":"应第一时间保存相应操作日志","sourceAnswerMissing":false,"answerNote":"","id":205},{"type":"judge","section":"（二）异常处置","question":"纵向加密装置证书导入错误可能引发双向认证失败。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":206},{"type":"judge","section":"（二）异常处置","question":"当某一省际联络线有功不刷新导致受电有功数据异常时，首先应联系厂站重启远动装置。","options":[],"answer":"B","explanation":"首先应检查远动装置的通信通道等情况","sourceAnswerMissing":false,"answerNote":"","id":207},{"type":"judge","section":"（二）异常处置","question":"调度自动化系统及设备缺陷库由国调统一建立，各单位无需建立。","options":[],"answer":"B","explanation":"电网调度实行“统一调度、分级管理”原则，各级调度机构（包括国调、网调、省调等）均需建立相应的运行维护体系。缺陷管理作为自动化系统运维的核心环节，需由各级单位根据管辖范围分别实施。","sourceAnswerMissing":false,"answerNote":"","id":208},{"type":"judge","section":"（二）异常处置","question":"重大缺陷指自动化系统、设备和数据发生异常，对调控业务有一定影响，但短时期内不会引发故障，应马上处理并在24小时内消除或落实管控措施的缺陷","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":209},{"type":"judge","section":"（二）异常处置","question":"各级缺陷的处理按照故障抢修流程开展","options":[],"answer":"B","explanation":"根据缺陷的严重程度采取差异化的处理策略","sourceAnswerMissing":false,"answerNote":"","id":210},{"type":"judge","section":"（三）系统操作","question":"WAMS子站与主站建立通信链路的流程是：先建立管理管道，再建立数据管道。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":211},{"type":"judge","section":"（三）系统操作","question":"PMU执行主站的召唤历史数据命令时，会影响实时帧传送速率。","options":[],"answer":"B","explanation":"PMU执行主站的召唤历史数据命令时，不会影响实时帧传送速率。","sourceAnswerMissing":false,"answerNote":"","id":212},{"type":"judge","section":"（三）系统操作","question":"状态估计厂站量测控制中屏蔽设为“是”，该厂站不参加计算，即相当于系统中没有该厂站，排除厂站相连的线路在对端厂站中当负荷处理，不影响电网其他部分计算结果。","options":[],"answer":"B","explanation":"状态估计厂站量测控制中：屏蔽如设为“是”，该厂站内所有量测视为无效，即：状态估计计算时不采用该厂站内所有量测数据；排除如设为“是”，该厂站不参加计算，即：相当于系统中没有该厂站，排除厂站相连的线路在对端厂站中当负荷处理，不影响电网其他部分计算结果。","sourceAnswerMissing":false,"answerNote":"","id":213},{"type":"judge","section":"（三）系统操作","question":"D5000系统中同一厂站的设备只能设置属于同一责任区。","options":[],"answer":"B","explanation":"D5000系统中同一厂站的设备可以设置属于不同责任区。","sourceAnswerMissing":false,"answerNote":"","id":214},{"type":"judge","section":"（三）系统操作","question":"使用任何用户登录权限管理工具，看到的内容都完全相同。","options":[],"answer":"B","explanation":"不同级别的用户权限不同，因此启动用户权限定义与维护管理界面也是不同的。","sourceAnswerMissing":false,"answerNote":"","id":215},{"type":"judge","section":"（三）系统操作","question":"UPS主路输入市电断电时，由电池和旁路一起供电 .","options":[],"answer":"B","explanation":"UPS主路输入市电断电时，由电池供电。","sourceAnswerMissing":false,"answerNote":"","id":216},{"type":"judge","section":"（三）系统操作","question":"登录路由器，检查E1通道，发现物理层为ADM DOWN，表明此端口是人为关闭的。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":217},{"type":"judge","section":"（三）系统操作","question":"网络通讯时，只要双方能够互相ping通对方IP地址，就一定可以建立TCP/IP通讯。","options":[],"answer":"B","explanation":"网络通讯时，如果端口号配置错误，也无法建立TCP/IP通讯。","sourceAnswerMissing":false,"answerNote":"","id":218},{"type":"judge","section":"（三）系统操作","question":"在进行网络配置时，netstat命令用于测试网络中主机之间是否连通。","options":[],"answer":"B","explanation":"netstat命令并不用于测试网络连通性，它的主要功能是显示网络连接、路由表、网络接口状态等统计信息","sourceAnswerMissing":false,"answerNote":"","id":219},{"type":"judge","section":"（三）系统操作","question":"调度数据网中的网络设备上的不使用的端口可根据实际情况决定是否关闭。","options":[],"answer":"B","explanation":"调度数据网中的网络设备上的不使用的端口必须关闭。","sourceAnswerMissing":false,"answerNote":"","id":220},{"type":"judge","section":"（三）系统操作","question":"为了电能量计量系统的实用性，电能量原始数据和处理参数可以修改。","options":[],"answer":"B","explanation":"电能量原始数据和处理参数不可以修改。","sourceAnswerMissing":false,"answerNote":"","id":221},{"type":"judge","section":"（三）系统操作","question":"操作票内容涵盖检修单位、检修工作票号、检修时间、检修负责人、操作人、监护人、操作开始时间、操作结束时间、检修对象、检修工作内容及具体操作项。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":222},{"type":"judge","section":"（三）系统操作","question":"D5000中一旦对某一量测定义好采样间隔后就不能再更改。","options":[],"answer":"B","explanation":"D5000中量测采样间隔可以更改。","sourceAnswerMissing":false,"answerNote":"","id":223},{"type":"judge","section":"（三）系统操作","question":"D5000数据库发生故障时，无法进行历史数据更改和告警信息查询类操作。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":224},{"type":"judge","section":"（三）系统操作","question":"进行遥测置数后，当有变化数据上送，遥测值不会刷新。","options":[],"answer":"B","explanation":"进行遥测封锁后，当有变化数据上送，遥测值不会刷新。遥测置数不影响变化数据上送后的遥测值刷新。","sourceAnswerMissing":false,"answerNote":"","id":225},{"type":"judge","section":"（三）系统操作","question":"如果设备上没有定义任何责任区，则在所有责任区上都不能对此设备进行操作。","options":[],"answer":"B","explanation":"如果设备上没有定义任何责任区，则在所有责任区上都能对此设备进行操作。","sourceAnswerMissing":false,"answerNote":"","id":226},{"type":"judge","section":"（三）系统操作","question":"厂站一次设备停电检修，自动化值班需配合现场做好停电设备的数据封锁工作。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":227},{"type":"judge","section":"（三）系统操作","question":"厂站或下级调度机构开展影响上送数据的单一通讯数据链路工作，自动化值班无需配合开展链路切换工作，应由现场或下级单位自行做好安措。","options":[],"answer":"B","explanation":"按照值班运行经验，值班室配合开展链路切换可更快发现数据异常情况，故最好由主站配合一起切换。","sourceAnswerMissing":false,"answerNote":"","id":228},{"type":"judge","section":"（三）系统操作","question":"同步时钟系统有工作时，值班员需在AGC界面将频率测点切为备用测点。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":229},{"type":"judge","section":"（四）检修工作","question":"如果检修工作无法按期完成，现场检修负责人可根据需要多次向调度机构申请延期，每次延期不得超过1个工作日。","options":[],"answer":"B","explanation":"延期手续只能办理一次。","sourceAnswerMissing":false,"answerNote":"","id":230},{"type":"judge","section":"（四）检修工作","question":"若已批准的检修计划，因申请单位原因，在距离计划完工时间不足2小时仍未开工，该申请将自动延期。","options":[],"answer":"B","explanation":"在距离计划完工时间不足2小时仍未开工，该申请将自行作废。","sourceAnswerMissing":false,"answerNote":"","id":231},{"type":"judge","section":"（四）检修工作","question":"传动票内容涵盖传动票号、传动厂站、遥信、遥测数据点号、描述、日期、主站传动人、站端传动人、合位传动时间、分位传动时间、站端传动人联系电话、单位等信息。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":232},{"type":"judge","section":"（四）检修工作","question":"抢修票内容涵盖检修单位、检修工作票号、检修时间、检修负责人、操作人、监护人、操作开始时间、操作结束时间、检修对象、检修工作内容。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":233},{"type":"judge","section":"（四）检修工作","question":"检修操作票执行过程中，应用红色中性笔记录操作开始时间、结束时间，恢复操作开始时间、结束时间，检修操作人、监护人等相关信息","options":[],"answer":"B","explanation":"应用黑色（蓝色）中性笔记录","sourceAnswerMissing":false,"answerNote":"","id":234},{"type":"judge","section":"（四）检修工作","question":"针对远动重启及数据链路切换检修，操作过程中应核对远动A/B套网关机数据一致性。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":235},{"type":"judge","section":"（四）检修工作","question":"涉及远动数据封锁检修，工作前应核实影响范围，工作完成后及时解除封锁措施。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":236},{"type":"judge","section":"（四）检修工作","question":"办理延期但在本月内完成的检修工作统计为按时完成检修工作。","options":[],"answer":"B","explanation":"办理延期的检修工作统计为未按时完成检修工作（以原批复完工时间确定是否统计为本月未按时完成的检修票数）","sourceAnswerMissing":false,"answerNote":"","id":237},{"type":"judge","section":"（四）检修工作","question":"多套设备的检修，写检修相关工作对象时，不用明确到具体设备编号。","options":[],"answer":"B","explanation":"多套设备的检修，应明确到具体设备编号（如xx通信网关机1，xx通信网关机2）","sourceAnswerMissing":false,"answerNote":"","id":238},{"type":"judge","section":"（四）检修工作","question":"对于自动化系统（设备）的计划检修，若有对应的一次设备检修时，应在检修对象中直接加入一次设备。","options":[],"answer":"B","explanation":"若有对应的一次设备检修时，应在工作内容中增加描述性文字说明其对应的一次设备，但不应在工作内容中直接加入一次设备检修工作，更不应在检修对象中直接加入一次设备。","sourceAnswerMissing":false,"answerNote":"","id":239},{"type":"judge","section":"（四）检修工作","question":"填报远动工作检修票时，应写明影响范围：“远动通道至XXX调度主调、备调单平面中断，业务可能中断；”","options":[],"answer":"B","explanation":"禁止采用“可能”等不确定词汇。","sourceAnswerMissing":false,"answerNote":"","id":240},{"type":"judge","section":"（四）检修工作","question":"检修工作负责人需对现场工作总体把握，熟悉现场具体工作，且同一负责人同一时间不能负责多项工作。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":241},{"type":"judge","section":"（四）检修工作","question":"检修工作未能按期竣工，现场检修工作负责人应在批准的检修工期结束后申请延期。","options":[],"answer":"B","explanation":"应在批准的检修工期结束前申请延期。","sourceAnswerMissing":false,"answerNote":"","id":242},{"type":"judge","section":"（四）检修工作","question":"故障抢修指须及时处理重要缺陷隐患的工作。","options":[],"answer":"B","explanation":"故障抢修指自动化设备已经发生故障或事故，须立即进行抢修恢复的工作。","sourceAnswerMissing":false,"answerNote":"","id":243},{"type":"judge","section":"（四）检修工作","question":"主站工作内容应为影响所属以及上一级调度机构自动化系统正常运行或数据交互的自动化设备检修工作。主要包括调度数据网核心节点的设备更换、检修和影响网络运行的软件及配置变更等工作；","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":244},{"type":"judge","section":"（四）检修工作","question":"厂站进行自动化设备检修时，若对应的一次设备也需要停电检修，应在自动化检修票的“工作内容”中详细描述一次设备检修的具体工作步骤。","options":[],"answer":"B","explanation":"无需详细描述一次设备检修的具体工作步骤。","sourceAnswerMissing":false,"answerNote":"","id":245},{"type":"judge","section":"（四）检修工作","question":"为保障调度自动化系统的稳定可靠运行，针对系统运维操作，启用运维网关机开展运维工作，建立运维操作票制度，在作业中按票操作并落实专人监护要求。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":246},{"type":"judge","section":"（五）基础知识","question":"线路潮流有功值为负数，表示线路潮流从母线流向线路.","options":[],"answer":"B","explanation":"有功值为负：表示实际潮流方向与参考方向相反，即从线路流向母线","sourceAnswerMissing":false,"answerNote":"","id":247},{"type":"judge","section":"（五）基础知识","question":"SCADA 有功、无功遥测方向的定义都是以相应母线为参考对象，流出为正，流入为负。","options":[],"answer":"B","explanation":"未区分有功和无功的极性规则而错误，以母线为参考一般至线路和主变量测。电源量测发出为正，吸收为负，负和的量测是发出为负，吸收为正。电容电抗器可以看成无功源、按照电源对待。","sourceAnswerMissing":false,"answerNote":"","id":248},{"type":"judge","section":"（五）基础知识","question":"SCADA 实时库的数据来源包括前置采集、人工置数、计算和其他应用。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":249},{"type":"judge","section":"（五）基础知识","question":"SCADA系统中实时数据库一般采用商用数据库。","options":[],"answer":"B","explanation":"SCADA系统中的实时数据库并不直接采用通用的商用数据库","sourceAnswerMissing":false,"answerNote":"","id":250},{"type":"judge","section":"（五）基础知识","question":"调度自动化系统UPS应至少具备两路独立的交流供电电源，且每台UPS的供电开关应独立。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":251},{"type":"judge","section":"（五）基础知识","question":"UPS的作用是稳定交流输出电压和保证电源质量。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":252},{"type":"judge","section":"（五）基础知识","question":"历史曲线的曲线数据来源于实时数据库.","options":[],"answer":"B","explanation":"历史曲线的曲线数据来源于存储的历史数据","sourceAnswerMissing":false,"answerNote":"","id":253},{"type":"judge","section":"（五）基础知识","question":"实时库服务进程是rtdb_server。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":254},{"type":"judge","section":"（五）基础知识","question":"实时库实体存放在服务器的$D5000_HOME/data/rtdbms目录中。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":255},{"type":"judge","section":"（五）基础知识","question":"chmod 777 file 表示所有用户可读、写、执行。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":256},{"type":"judge","section":"（五）基础知识","question":"停运或重启数据库前，不需要确认所承载的业务可停用或已转移。","options":[],"answer":"B","explanation":"需要确认所承载的业务可停用或已转移","sourceAnswerMissing":false,"answerNote":"","id":257},{"type":"judge","section":"（五）基础知识","question":"数据库备份失败也没有关系，数据库服务运行正常即可。","options":[],"answer":"B","explanation":"数据库备份是数据库故障后恢复的重要文件，备份失败会导致数据库故障时无恢复文件","sourceAnswerMissing":false,"answerNote":"","id":258},{"type":"judge","section":"（五）基础知识","question":"数据库系统或相关的应用系统遭到非法入侵时应及时修改数据库管理员密码。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":259},{"type":"judge","section":"（五）基础知识","question":"PAS应用中，状态估计功率考核基准值和电压考核基准值根据规定输入，用户不可修改。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":260},{"type":"judge","section":"（五）基础知识","question":"PAS日常维护中，数据库设备的所属厂站、电压等级修改后，对应厂站图无需节点入库。","options":[],"answer":"B","explanation":"当修改数据库设备的厂站或电压等级属性时，这些参数会直接影响设备拓扑关系，因此需要同步进行设备的节点入库，更新连接点号。","sourceAnswerMissing":false,"answerNote":"","id":261},{"type":"judge","section":"（五）基础知识","question":"调度主站AGC指令以消息方式通过前置FES应用下发到电厂。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":262},{"type":"judge","section":"（五）基础知识","question":"AGC主机下发指令，备机不下发指令。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":263},{"type":"judge","section":"（五）基础知识","question":"调度主站AGC的区域控制偏差ACE接近0说明调节效果良好。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":264},{"type":"judge","section":"（五）基础知识","question":"广域相量测量系统（WAMS）能够实现动态稳定扰动识别。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":265},{"type":"judge","section":"（五）基础知识","question":"广域相量测量系统（WAMS）中子站与主站通信流程中，数据流管道传输的方向是双向的。","options":[],"answer":"B","explanation":"广域相量测量系统（WAMS）中子站与主站通信流程中，数据流管道传输的方向是单向的（子站到主站），而非双向。","sourceAnswerMissing":false,"answerNote":"","id":266},{"type":"judge","section":"（五）基础知识","question":"WAMS系统命令帧包含传递主站和子站之间的指令及其确认信息。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":267},{"type":"judge","section":"（五）基础知识","question":"电力调度数据网各业务系统是使用专用通信协议进行通信，该通信协议在TCP/IP协议族中属于应用层协议。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":268},{"type":"judge","section":"（五）基础知识","question":"电力调度数据网中，不同VPN承载的业务系统可以直接互访。","options":[],"answer":"B","explanation":"在电力调度数据网中，不同VPN承载的业务系统通常不允许直接互访，这是由电力系统的安全分区原则和网络安全防护要求决定的。","sourceAnswerMissing":false,"answerNote":"","id":269},{"type":"judge","section":"（五）基础知识","question":"事件顺序记录SOE包括断路器跳合闸记录、保护顺序记录和遥测越限记录。","options":[],"answer":"B","explanation":"遥测越限记录不属于事件顺序记录","sourceAnswerMissing":false,"answerNote":"","id":270},{"type":"judge","section":"（五）基础知识","question":"重启操作系统中的服务无需使用root用户或权限。","options":[],"answer":"B","explanation":"重启服务通常需要root权限","sourceAnswerMissing":false,"answerNote":"","id":271},{"type":"judge","section":"（六）值班纪律","question":"调度自动化运行值班员应按照批准的值班表值班，值班期间可以离开工作岗位，从事其他调度自动化系统运维或管理工作。","options":[],"answer":"B","explanation":"值班期间，值班员不能擅离岗位。","sourceAnswerMissing":false,"answerNote":"","id":272},{"type":"judge","section":"（六）值班纪律","question":"调度管理系统运行异常，且影响自动化检修等业务流程时，自动化值班员应配合运维单位通过电话、传真、邮件等形式，开展自动化系统业务联系，并做好记录。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":273},{"type":"judge","section":"（六）值班纪律","question":"调度自动化运行值班员应遵守劳动纪律，坚守岗位，认真执行管理规定和相关工作标准。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":274},{"type":"judge","section":"（六）值班纪律","question":"外部人员进入调度自动化值班室无需经过批准，可随意出入。","options":[],"answer":"B","explanation":"未经许可，自动化机房、值班室、运维室严禁外部人员进入。","sourceAnswerMissing":false,"answerNote":"","id":275},{"type":"judge","section":"（六）值班纪律","question":"调度自动化运行值班员应按照要求配合基建厂站开展自动化传动工作。","options":[],"answer":"B","explanation":"基建厂站的自动化传动工作属于厂站接入工作，非并网运行厂站的检修配套工作，应由自动化主站运维人员开展。","sourceAnswerMissing":false,"answerNote":"","id":276},{"type":"judge","section":"（六）值班纪律","question":"地、县（配）调度机构自动化运行值班业务可以外委。","options":[],"answer":"B","explanation":"应有自动化室/班人员自主实施。","sourceAnswerMissing":false,"answerNote":"","id":277},{"type":"judge","section":"（六）值班纪律","question":"严禁在调度自动化值班室大声喧哗、玩游戏、看电影、听音乐、看报纸或进行其他与工作无关的事情。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":278},{"type":"judge","section":"（六）值班纪律","question":"调度自动化运行值班员是值班管理的第一责任人。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":279},{"type":"judge","section":"（六）值班纪律","question":"值班期间，调度自动化运行值班人员应坚守岗位，确保通讯畅通，应规范着装和文明用语。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":280},{"type":"judge","section":"（六）值班纪律","question":"主站在进行系统运行维护时，如可能影响电网调度业务，自动化值班人员应提前通知值班调度员，获得准许后方可进行。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":281},{"type":"judge","section":"（七）现货系统","question":"现货市场技术支持系统与能量管理系统（EMS）之间无需进行数据交互，可独立运行，不需要监视。","options":[],"answer":"B","explanation":"现货市场出清需要依赖能量管理系统（EMS）提供的边界数据，并且现货市场出清结果需要能量管理系统（EMS）进行执行，两者密不可分","sourceAnswerMissing":false,"answerNote":"","id":282},{"type":"judge","section":"（七）现货系统","question":"现货市场监控发现“计划下发”至能量管理系统（EMS）失败，首先应检查网络连通性及接口服务状态。","options":[],"answer":"B","explanation":"现货市场“计划下发”环节，需要考虑市场出清结果是否正常，在经过防误判断后才会发送至能量管理系统（EMS）进行执行，当发现“计划下发”至能量管理系统（EMS）失败，首先应检查告警信息，检查“计划下发”失败原因，如果是告警显示是网络问题，再检查网络连通性及接口服务状态。","sourceAnswerMissing":false,"answerNote":"","id":283},{"type":"judge","section":"（七）现货系统","question":"现货市场“计划下发”功能是将市场出清结果自动、安全地下发至调度控制系统（EMS）执行的关键环节。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":284},{"type":"judge","section":"（七）现货系统","question":"电力现货市场技术支持系统不属于电力监控系统，因此无需遵循其安全防护规定。","options":[],"answer":"B","explanation":"电力现货市场技术支持系统按照《国调中心关于加强现货市场 技术支持系统安全运行管理的通知》要求，现货市场技术支持系统其作业需要按照《调度自动化主站系统运维管理规定》要求， 严格执行电力监控工作票制度，落实操作监护、到岗到位制度","sourceAnswerMissing":false,"answerNote":"","id":285},{"type":"judge","section":"（七）现货系统","question":"现货市场系统监控界面上，所有告警信息都应设置为最高级别并要求立即处理。","options":[],"answer":"B","explanation":"在现货市场系统监控界面上，影响到市场运行及出清结果的，设置为最高级别并立即处理，其他如断面重载等信息不需要","sourceAnswerMissing":false,"answerNote":"","id":286},{"type":"judge","section":"（七）现货系统","question":"现货市场市场运行监控的核心目标是保障市场运营全流程的连续性、稳定性和合规性。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":287},{"type":"judge","section":"（七）现货系统","question":"现货市场周期计算顺利完成并生成清单，是监控大屏上标志一个市场运行日所有核心业务完成的关键信号之一。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":288},{"type":"judge","section":"（七）现货系统","question":"现货市场市场运行监控包括对市场申报、出清、发布、结算等各环节时序依赖关系的监控。","options":[],"answer":"A","explanation":"","sourceAnswerMissing":false,"answerNote":"","id":289},{"type":"judge","section":"（七）现货系统","question":"现货市场监控发现“市场出清计算服务”进程异常退出，值班员首先应立即重启整个服务器。","options":[],"answer":"B","explanation":"当发现“市场出清计算服务”进程异常退出，应首先检查告警信息，检查“市场出清计算服务”失败原因，如果是告警显示是服务器死机，应立即报告相关专责，不应直接重启整个服务器","sourceAnswerMissing":false,"answerNote":"","id":290}];
+enrichQuestionExplanations(QUESTIONS);
+const TYPE_LABEL = {single:"单选",multiple:"多选",judge:"判断"};
+const STORAGE_KEY = "dutyQuizProgressV2";
+const $ = (s, root=document) => root.querySelector(s);
+const $$ = (s, root=document) => [...root.querySelectorAll(s)];
+
+let state = loadState();
+let session = [];
+let sessionIndex = 0;
+let sessionTitle = "";
+let sessionMode = "practice";
+let sessionResults = {};
+let selected = new Set();
+let revealed = false;
+let currentScreen = "home";
+let touchStartX = 0;
+
+function defaultState(){
+  return {answers:{},favorites:[],lastSession:null,version:3};
+}
+function normalizeAnswerRecord(record){
+  const r=record&&typeof record==="object"?record:{};
+  const hasDetailed=Number.isFinite(Number(r.correctCount))&&Number.isFinite(Number(r.wrongCount));
+  const correctCount=hasDetailed?Math.max(0,Number(r.correctCount)||0):0;
+  const wrongCount=hasDetailed?Math.max(0,Number(r.wrongCount)||0):0;
+  const attempts=Math.max(0,Number(r.attempts)||0);
+  const tracked=correctCount+wrongCount;
+  const legacyAttempts=hasDetailed
+    ? Math.max(0,Number.isFinite(Number(r.legacyAttempts))?Number(r.legacyAttempts):attempts-tracked)
+    : attempts;
+  const recent=Array.isArray(r.recent)?r.recent.filter(x=>x&&typeof x==="object").slice(-5).map(x=>({
+    selected:String(x.selected||""),correct:Boolean(x.correct),time:Number(x.time)||Date.now()
+  })):[];
+  return {
+    attempts:Math.max(attempts,legacyAttempts+tracked),legacyAttempts,correctCount,wrongCount,
+    streak:Math.max(0,Number(r.streak)||0),everWrong:Boolean(r.everWrong||wrongCount>0||r.lastCorrect===false),recent,
+    lastCorrect:typeof r.lastCorrect==="boolean"?r.lastCorrect:null,
+    lastSelected:String(r.lastSelected||""),updatedAt:r.updatedAt||null
+  };
+}
+function loadState(){
+  try{
+    const v=JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if(!v||typeof v!=="object")return defaultState();
+    const migrated={...defaultState(),...v,version:3,answers:{}};
+    Object.entries(v.answers||{}).forEach(([id,record])=>migrated.answers[id]=normalizeAnswerRecord(record));
+    return migrated;
+  }catch(e){ return defaultState(); }
+}
+function saveState(){
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+}
+function esc(s){
+  return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+}
+function toast(msg){
+  const el=$("#toast"); el.textContent=msg; el.classList.add("show");
+  clearTimeout(window.__toastTimer); window.__toastTimer=setTimeout(()=>el.classList.remove("show"),1800);
+}
+function shuffled(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+  return a;
+}
+function unique(arr){return [...new Set(arr)]}
+function sectionName(s){return s.replace(/^（[^）]+）/,"")}
+function chapterKey(q){return `${q.type}|||${q.section}`}
+function questionById(id){return QUESTIONS[id-1]}
+function normalizedSelection(){return [...selected].sort().join("")}
+function answerText(q){
+  const opts=q.type==="judge" ? [{key:"A",text:"正确"},{key:"B",text:"错误"}] : q.options;
+  return q.answer.split("").map(k=>{
+    const o=opts.find(x=>x.key===k); return `${k}. ${o?o.text:""}`;
+  }).join("；");
+}
+function wrongIds(){
+  return Object.entries(state.answers).filter(([,v])=>v&&v.everWrong&&(v.streak||0)<2).map(([id])=>Number(id));
+}
+function answeredIds(){return Object.keys(state.answers).map(Number)}
+function favoriteIds(){return state.favorites.map(Number).filter(id=>id>=1&&id<=QUESTIONS.length)}
+function stats(){
+  const vals=Object.values(state.answers);
+  const answered=vals.length, correct=vals.filter(v=>v.lastCorrect).length;
+  return {answered,correct,rate:answered?Math.round(correct/answered*100):0,wrong:wrongIds().length};
+}
+
+function detailedCount(record){return record?(record.correctCount||0)+(record.wrongCount||0):0}
+function masteryInfo(record){
+  const tracked=detailedCount(record);
+  if(!tracked)return {label:"待统计",className:""};
+  const rate=Math.round((record.correctCount||0)/tracked*100);
+  if(rate>=80&&(record.streak||0)>=2)return {label:"已掌握",className:"mastered"};
+  if(rate>=60)return {label:"熟悉",className:"familiar"};
+  return {label:"待巩固",className:"reinforce"};
+}
+function historySummaryHtml(q){
+  const record=state.answers[q.id];
+  if(!record)return `<div class="question-history"><div class="history-head"><b>学习记录</b><span class="mastery">未练习</span></div><div class="history-note">本题还没有作答记录；记录仅保存在当前浏览器。</div></div>`;
+  const tracked=detailedCount(record),rate=tracked?Math.round((record.correctCount||0)/tracked*100):0;
+  const mastery=masteryInfo(record);
+  return `<div class="question-history">
+    <div class="history-head"><b>学习记录</b><span class="mastery ${mastery.className}">${mastery.label}</span></div>
+    <div class="history-chips">
+      <span class="history-chip">累计 ${record.attempts||0} 次</span>
+      ${tracked?`<span class="history-chip good">✓ ${record.correctCount||0}</span><span class="history-chip bad">✕ ${record.wrongCount||0}</span><span class="history-chip">正确率 ${rate}%</span><span class="history-chip">连续答对 ${record.streak||0}</span>`:`<span class="history-chip">新版详细统计 0 次</span>`}
+    </div>
+    ${record.legacyAttempts?`<div class="history-note">其中 ${record.legacyAttempts} 次来自旧版，只保留最后结果；正确/错误明细从本版本开始统计。</div>`:""}
+  </div>`;
+}
+function selectionDisplay(q,selected){
+  if(q.type==="judge")return selected==="A"?"A（正确）":selected==="B"?"B（错误）":selected;
+  return selected||"--";
+}
+function recentHistoryHtml(q){
+  const record=state.answers[q.id],recent=record?.recent||[];
+  if(!recent.length)return "";
+  return `<div class="recent-history"><span class="recent-title">最近 ${recent.length} 次作答</span><div class="recent-attempts">${[...recent].reverse().map(item=>{
+    const d=new Date(item.time),date=Number.isNaN(d.getTime())?"":`${d.getMonth()+1}/${d.getDate()}`;
+    return `<span class="recent-attempt ${item.correct?"good":"bad"}">${item.correct?"✓":"✕"} ${esc(selectionDisplay(q,item.selected))}${date?`<small>${date}</small>`:""}</span>`;
+  }).join("")}</div></div>`;
+}
+function refreshQuestionHistory(q){const el=$("#questionHistory");if(el)el.innerHTML=historySummaryHtml(q)}
+
+function showScreen(name){
+  currentScreen=name;
+  $$(".screen").forEach(x=>x.classList.remove("active"));
+  $(`#${name}Screen`).classList.add("active");
+  $$(".nav-btn").forEach(x=>x.classList.toggle("active",x.dataset.screen===name));
+  $("#bottomNav").classList.toggle("hidden",name==="practice");
+  $("#backBtn").classList.toggle("hidden",name!=="practice");
+  $("#favoriteTopBtn").classList.toggle("hidden",name!=="practice");
+  $("#pageTitle").textContent = name==="practice" ? sessionTitle : name==="browse" ? "题库浏览" : name==="progress" ? "学习进度" : "值班题库 · 通勤刷题";
+  if(name==="home") renderHome();
+  if(name==="browse") renderBrowse();
+  if(name==="progress") renderProgress();
+  window.scrollTo({top:0,behavior:"instant"});
+}
+
+function renderHome(){
+  const s=stats();
+  $("#heroAnswered").textContent=s.answered;
+  $("#heroRate").textContent=s.answered?`${s.rate}%`:"--";
+  $("#heroWrong").textContent=s.wrong;
+  const ls=state.lastSession;
+  $("#continueText").textContent=ls && ls.ids?.length ? `${ls.title} · 第 ${Math.min(ls.index+1,ls.ids.length)}/${ls.ids.length} 题` : "还没有未完成的练习";
+
+  const groups={};
+  QUESTIONS.forEach(q=>{
+    const k=chapterKey(q);
+    if(!groups[k]) groups[k]={type:q.type,section:q.section,count:0};
+    groups[k].count++;
+  });
+  const items=Object.values(groups);
+  $("#chapterCount").textContent=`${items.length} 个章节`;
+  $("#chapterList").innerHTML=items.map(g=>`
+    <div class="chapter">
+      <div class="chapter-meta">
+        <strong>${esc(sectionName(g.section))}</strong>
+        <span>${TYPE_LABEL[g.type]} · ${g.count} 题</span>
+      </div>
+      <button class="small-btn chapter-start" data-type="${g.type}" data-section="${esc(g.section)}">开始</button>
+    </div>`).join("");
+  $$(".chapter-start").forEach(btn=>btn.onclick=()=>{
+    const ids=QUESTIONS.filter(q=>q.type===btn.dataset.type&&q.section===btn.dataset.section).map(q=>q.id);
+    startSession(ids,`${TYPE_LABEL[btn.dataset.type]} · ${sectionName(btn.dataset.section)}`,"practice");
+  });
+}
+
+function buildSelects(){
+  const typeOptions=`<option value="all">全部题型</option>`+Object.entries(TYPE_LABEL).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+  $("#setupType").innerHTML=typeOptions;
+  $("#browseType").innerHTML=typeOptions;
+  updateSectionSelect($("#setupSection"),"all");
+  updateSectionSelect($("#browseSection"),"all");
+}
+function updateSectionSelect(select,type){
+  const sections=unique(QUESTIONS.filter(q=>type==="all"||q.type===type).map(q=>q.section));
+  select.innerHTML=`<option value="all">全部章节</option>`+sections.map(s=>`<option value="${esc(s)}">${esc(sectionName(s))}</option>`).join("");
+}
+function openCustom(pref={}){
+  $("#setupType").value=pref.type||"all";
+  updateSectionSelect($("#setupSection"),$("#setupType").value);
+  $("#setupSection").value=pref.section||"all";
+  $("#setupDialog").showModal();
+}
+
+function startSession(ids,title,mode="practice",startIndex=0){
+  if(!ids.length){toast("这里暂时没有题目");return}
+  session=[...ids];
+  sessionIndex=Math.max(0,Math.min(startIndex,session.length-1));
+  sessionTitle=title;
+  sessionMode=mode;
+  sessionResults={};
+  selected=new Set(); revealed=false;
+  state.lastSession={ids:session,title,index:sessionIndex,mode};
+  saveState();
+  showScreen("practice");
+  renderQuestion();
+}
+function commuteSession(){
+  const wrong=shuffled(wrongIds());
+  const answered=new Set(answeredIds());
+  const unattempted=shuffled(QUESTIONS.filter(q=>!answered.has(q.id)).map(q=>q.id));
+  const other=shuffled(QUESTIONS.filter(q=>answered.has(q.id)&&!wrong.includes(q.id)).map(q=>q.id));
+  startSession(unique([...wrong,...unattempted,...other]).slice(0,20),"通勤 20 题","practice");
+}
+function continueSession(){
+  const ls=state.lastSession;
+  if(!ls||!ls.ids?.length){toast("还没有可继续的练习");return}
+  startSession(ls.ids,ls.title||"继续练习",ls.mode||"practice",ls.index||0);
+}
+function memorizeSession(){
+  startSession(QUESTIONS.map(q=>q.id),"背题模式","memorize");
+}
+function customSession(){
+  const type=$("#setupType").value, section=$("#setupSection").value;
+  const order=$("#setupOrder").value, count=$("#setupCount").value;
+  let ids=QUESTIONS.filter(q=>(type==="all"||q.type===type)&&(section==="all"||q.section===section)).map(q=>q.id);
+  if(order==="random") ids=shuffled(ids);
+  if(count!=="all") ids=ids.slice(0,Number(count));
+  $("#setupDialog").close();
+  startSession(ids,"自定义练习","practice");
+}
+
+function currentQuestion(){return questionById(session[sessionIndex])}
+function renderQuestion(){
+  if(sessionIndex>=session.length){renderComplete();return}
+  const q=currentQuestion();
+  selected=new Set();
+  revealed=sessionMode==="memorize";
+  const prior=sessionResults[q.id];
+  if(prior){selected=new Set(prior.selected.split(""));revealed=true}
+  const options=q.type==="judge" ? [{key:"A",text:"正确"},{key:"B",text:"错误"}] : q.options;
+  const progress=Math.round((sessionIndex+1)/session.length*100);
+  $("#sessionProgress").style.width=`${progress}%`;
+  $("#favoriteTopBtn").textContent=state.favorites.includes(q.id)?"★":"☆";
+
+  $("#questionArea").innerHTML=`
+    <div class="q-meta">
+      <span class="badge">${TYPE_LABEL[q.type]}</span>
+      <span class="badge neutral">${esc(sectionName(q.section))}</span>
+      <span class="badge neutral">题库第 ${q.id} 题</span>
+      <span class="badge neutral">${sessionIndex+1}/${session.length}</span>
+    </div>
+    <div class="question-card">
+      <h2>${esc(q.question)}</h2>
+      <div id="questionHistory">${historySummaryHtml(q)}</div>
+      <div class="option-list">
+        ${options.map(o=>`<button class="option" data-key="${o.key}">
+          <span class="option-key">${o.key}</span><span>${esc(o.text)}</span>
+        </button>`).join("")}
+      </div>
+      <div class="q-actions">
+        ${sessionMode==="memorize"
+          ? `<button class="btn secondary block" id="memorizeTip">背题模式：答案已显示</button>`
+          : `<button class="btn block" id="submitAnswer">${q.type==="multiple"?"提交多选答案":"提交答案"}</button>`}
+      </div>
+      <div id="feedback" class="feedback"></div>
+      <div class="pager">
+        <button class="btn secondary" id="prevQuestion" ${sessionIndex===0?"disabled":""}>上一题</button>
+        <button class="btn secondary" id="nextQuestion">${sessionIndex===session.length-1?"完成":"下一题"}</button>
+      </div>
+    </div>`;
+
+  $$(".option").forEach(btn=>btn.onclick=()=>selectOption(btn.dataset.key));
+  $("#prevQuestion").onclick=()=>moveQuestion(-1);
+  $("#nextQuestion").onclick=()=>moveQuestion(1);
+  if($("#submitAnswer")) $("#submitAnswer").onclick=submitAnswer;
+  if(revealed) applyReveal(prior);
+  window.scrollTo({top:0,behavior:"instant"});
+  state.lastSession={ids:session,title:sessionTitle,index:sessionIndex,mode:sessionMode};
+  saveState();
+}
+function selectOption(key){
+  if(revealed||sessionMode==="memorize") return;
+  const q=currentQuestion();
+  if(q.type==="multiple"){
+    selected.has(key)?selected.delete(key):selected.add(key);
+  }else{
+    selected=new Set([key]);
+  }
+  $$(".option").forEach(btn=>btn.classList.toggle("selected",selected.has(btn.dataset.key)));
+}
+function submitAnswer(){
+  if(!selected.size){toast("先选择一个答案");return}
+  const q=currentQuestion();
+  const chosen=normalizedSelection();
+  const correct=chosen===q.answer;
+  revealed=true;
+  sessionResults[q.id]={selected:chosen,correct};
+  const old=normalizeAnswerRecord(state.answers[q.id]);
+  const newStreak=correct?(old.streak||0)+1:0;
+  const now=Date.now();
+  state.answers[q.id]={
+    attempts:(old.attempts||0)+1,
+    legacyAttempts:old.legacyAttempts||0,
+    correctCount:(old.correctCount||0)+(correct?1:0),
+    wrongCount:(old.wrongCount||0)+(correct?0:1),
+    streak:newStreak,
+    everWrong:Boolean(old.everWrong||!correct),
+    recent:[...(old.recent||[]),{selected:chosen,correct,time:now}].slice(-5),
+    lastCorrect:correct,
+    lastSelected:chosen,
+    updatedAt:new Date(now).toISOString()
+  };
+  saveState();
+  refreshQuestionHistory(q);
+  applyReveal(sessionResults[q.id]);
+  if(correct&&old.everWrong&&(old.streak||0)<2&&newStreak>=2)toast("连续答对 2 次，已移出错题本");
+}
+function applyReveal(result){
+  const q=currentQuestion();
+  const chosen=result?.selected||"";
+  $$(".option").forEach(btn=>{
+    const key=btn.dataset.key;
+    btn.classList.remove("selected");
+    if(q.answer.includes(key)) btn.classList.add("correct-option");
+    if(chosen.includes(key)&&!q.answer.includes(key)) btn.classList.add("wrong-selected");
+  });
+  const feedback=$("#feedback");
+  const isMem=sessionMode==="memorize";
+  const correct=result?.correct;
+  feedback.className=`feedback show ${isMem||correct?"good":"bad"}`;
+  feedback.innerHTML=`
+    <strong>${isMem?"正确答案":correct?"回答正确":"回答错误"}</strong>
+    <div>答案：${esc(answerText(q))}</div>
+    ${!isMem?recentHistoryHtml(q):""}
+    ${q.explanation?`<div class="explain"><span class="explain-title">详细解析</span><div class="explain-body">${esc(q.explanation)}</div></div>`:""}
+    ${q.sourceAnswerMissing?`<div class="source-note">${esc(q.answerNote)}</div>`:""}`;
+  if($("#submitAnswer")) $("#submitAnswer").classList.add("hidden");
+}
+function moveQuestion(delta){
+  const next=sessionIndex+delta;
+  if(next<0)return;
+  if(next>=session.length){renderComplete();return}
+  sessionIndex=next;renderQuestion();
+}
+function renderComplete(){
+  const results=Object.values(sessionResults);
+  const correct=results.filter(x=>x.correct).length;
+  const total=results.length;
+  $("#sessionProgress").style.width="100%";
+  $("#questionArea").innerHTML=`
+    <div class="question-card complete">
+      <div class="big">${sessionMode==="memorize"?"📚":"🎉"}</div>
+      <h2>${sessionMode==="memorize"?"本轮背题完成":"本轮练习完成"}</h2>
+      <p>${sessionMode==="memorize"?"答案浏览不计入成绩":total?`本轮作答 ${total} 题，答对 ${correct} 题，正确率 ${Math.round(correct/total*100)}%`:"本轮没有提交答案"}</p>
+      <div class="q-actions">
+        <button class="btn secondary" id="backHomeDone">返回首页</button>
+        <button class="btn" id="againDone">再来一轮</button>
+      </div>
+    </div>`;
+  $("#backHomeDone").onclick=()=>showScreen("home");
+  $("#againDone").onclick=()=>startSession(session,sessionTitle,sessionMode);
+  state.lastSession=null;saveState();
+}
+
+function renderBrowse(){
+  const type=$("#browseType").value||"all";
+  const section=$("#browseSection").value||"all";
+  const term=($("#searchInput").value||"").trim().toLowerCase();
+  const list=QUESTIONS.filter(q=>{
+    const hay=[q.question,q.explanation,...q.options.map(o=>o.text)].join(" ").toLowerCase();
+    return (type==="all"||q.type===type)&&(section==="all"||q.section===section)&&(!term||hay.includes(term));
+  });
+  $("#browseCount").textContent=`${list.length} 题`;
+  $("#browseList").innerHTML=list.length?list.map(q=>`
+    <details class="q-row">
+      <summary><span class="row-meta">第 ${q.id} 题 · ${TYPE_LABEL[q.type]} · ${esc(sectionName(q.section))}</span>${esc(q.question)}</summary>
+      <div class="row-answer">
+        ${q.type!=="judge"?`<div>${q.options.map(o=>`${o.key}. ${esc(o.text)}`).join("<br>")}</div><br>`:""}
+        <b>答案：${esc(answerText(q))}</b>
+        ${q.explanation?`<div class="explain"><span class="explain-title">详细解析</span><div class="explain-body">${esc(q.explanation)}</div></div>`:""}
+        ${q.sourceAnswerMissing?`<div class="source-note">${esc(q.answerNote)}</div>`:""}
+      </div>
+    </details>`).join(""):`<div class="empty">没有找到匹配题目</div>`;
+}
+
+function renderProgress(){
+  const s=stats();
+  $("#progressStats").innerHTML=`
+    <div class="stat-card"><b>${s.answered}</b><span>已刷题目</span></div>
+    <div class="stat-card"><b>${s.answered?s.rate+"%":"--"}</b><span>当前正确率</span></div>
+    <div class="stat-card"><b>${s.wrong}</b><span>错题本</span></div>
+    <div class="stat-card"><b>${state.favorites.length}</b><span>收藏题目</span></div>`;
+
+  $("#typeProgress").innerHTML=Object.entries(TYPE_LABEL).map(([type,label])=>{
+    const qs=QUESTIONS.filter(q=>q.type===type), records=qs.map(q=>state.answers[q.id]).filter(Boolean);
+    const correct=records.filter(r=>r.lastCorrect).length;
+    const rate=records.length?Math.round(correct/records.length*100):0;
+    return `<div class="weak-row"><div><b>${label}</b><br><span>${records.length}/${qs.length} 已刷</span></div><b>${records.length?rate+"%":"--"}</b></div>`;
+  }).join("");
+
+  const groups={};
+  QUESTIONS.forEach(q=>{
+    const k=chapterKey(q);
+    if(!groups[k])groups[k]={label:`${TYPE_LABEL[q.type]} · ${sectionName(q.section)}`,total:0,answered:0,correct:0};
+    groups[k].total++;
+    const r=state.answers[q.id];
+    if(r){groups[k].answered++;if(r.lastCorrect)groups[k].correct++}
+  });
+  const weak=Object.values(groups).filter(g=>g.answered).sort((a,b)=>(a.correct/a.answered)-(b.correct/b.answered)).slice(0,8);
+  $("#weakChapters").innerHTML=weak.length?weak.map(g=>{
+    const rate=Math.round(g.correct/g.answered*100);
+    return `<div class="weak-row"><div><b>${esc(g.label)}</b><br><span>${g.answered}/${g.total} 已刷</span></div><b>${rate}%</b></div>`;
+  }).join(""):`<div class="empty">开始答题后，这里会显示薄弱章节</div>`;
+}
+
+function toggleFavorite(){
+  if(currentScreen!=="practice"||!session.length)return;
+  const id=currentQuestion().id;
+  const i=state.favorites.indexOf(id);
+  if(i>=0){state.favorites.splice(i,1);toast("已取消收藏")}else{state.favorites.push(id);toast("已收藏")}
+  saveState();$("#favoriteTopBtn").textContent=state.favorites.includes(id)?"★":"☆";
+}
+function exportProgress(){
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download=`值班题库学习进度_${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(a.href);
+}
+function importProgress(file){
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const v=JSON.parse(reader.result);
+      if(!v||typeof v!=="object"||!v.answers)throw new Error();
+      state={...defaultState(),...v};saveState();renderProgress();renderHome();toast("进度导入成功");
+    }catch(e){toast("进度文件格式不正确")}
+  };
+  reader.readAsText(file);
+}
+
+// Event wiring
+$$(".nav-btn").forEach(btn=>btn.onclick=()=>showScreen(btn.dataset.screen));
+$("#backBtn").onclick=()=>showScreen("home");
+$("#favoriteTopBtn").onclick=toggleFavorite;
+$("#setupType").onchange=()=>updateSectionSelect($("#setupSection"),$("#setupType").value);
+$("#browseType").onchange=()=>{updateSectionSelect($("#browseSection"),$("#browseType").value);renderBrowse()};
+$("#browseSection").onchange=renderBrowse;
+$("#searchInput").oninput=renderBrowse;
+$("#startCustomBtn").onclick=(e)=>{e.preventDefault();customSession()};
+$("#exportBtn").onclick=exportProgress;
+$("#importBtn").onclick=()=>$("#importFile").click();
+$("#importFile").onchange=e=>e.target.files[0]&&importProgress(e.target.files[0]);
+$("#resetBtn").onclick=()=>{
+  if(confirm("确定清空所有答题、错题和收藏记录吗？")){state=defaultState();saveState();renderProgress();renderHome();toast("记录已清空")}
+};
+$("#installHelpBtn").onclick=()=>$("#helpDialog").showModal();
+
+$$("[data-action]").forEach(btn=>btn.onclick=()=>{
+  const a=btn.dataset.action;
+  if(a==="commute")commuteSession();
+  if(a==="continue")continueSession();
+  if(a==="custom")openCustom();
+  if(a==="wrong")startSession(shuffled(wrongIds()),"错题重练","practice");
+  if(a==="memorize")memorizeSession();
+  if(a==="favorites")startSession(favoriteIds(),"收藏题目","practice");
+});
+
+document.addEventListener("keydown",e=>{
+  if(currentScreen!=="practice")return;
+  if(e.key==="ArrowRight")moveQuestion(1);
+  if(e.key==="ArrowLeft")moveQuestion(-1);
+});
+document.addEventListener("touchstart",e=>{touchStartX=e.changedTouches[0].screenX},{passive:true});
+document.addEventListener("touchend",e=>{
+  if(currentScreen!=="practice")return;
+  const dx=e.changedTouches[0].screenX-touchStartX;
+  if(Math.abs(dx)>90){dx<0?moveQuestion(1):moveQuestion(-1)}
+},{passive:true});
+
+buildSelects();
+renderHome();
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>

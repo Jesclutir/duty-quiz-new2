@@ -1,0 +1,22 @@
+{
+  "name": "值班题库 · 通勤刷题",
+  "short_name": "值班题库",
+  "description": "含逐题详细解析、错题巩固和历史正确率的调度自动化运行值班考试题库",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
